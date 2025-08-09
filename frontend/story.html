@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Story Details</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111827;
+            /* Dark background */
+            color: #D1D5DB;
+            /* Light text */
+        }
+
+        .tab {
+            cursor: pointer;
+            padding: 8px 16px;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .tab.active {
+            color: #3B82F6;
+            /* Blue */
+            border-bottom-color: #3B82F6;
+        }
+
+        .tab:hover {
+            background-color: #374151;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-900">
+
+    <div class="container mx-auto p-4 md:p-8">
+        <!-- Header will be populated by JS -->
+        <header class="mb-8">
+            <a href="index.html" class="text-blue-400 hover:underline mb-4 inline-block">&larr; Back to All Stories</a>
+            <h1 id="main-headline" class="text-4xl font-extrabold text-white">Loading story...</h1>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Left Column: Main Content -->
+            <div class="lg:col-span-2">
+                <!-- AI Summary -->
+                <div id="ai-summary-container" class="bg-gray-800 p-6 rounded-lg shadow-lg mb-8">
+                    <h2 class="text-xl font-bold text-white mb-2">AI Summary</h2>
+                    <p id="ai-summary-text" class="text-gray-300 leading-relaxed">Loading summary...</p>
+                </div>
+
+                <!-- Articles Section -->
+                <div>
+                    <div class="flex border-b border-gray-700 mb-4">
+                        <div id="tab-all" class="tab active" onclick="filterArticles('all')">All Articles</div>
+                        <div id="tab-left" class="tab" onclick="filterArticles('left')">Left</div>
+                        <div id="tab-center" class="tab" onclick="filterArticles('center')">Center</div>
+                        <div id="tab-right" class="tab" onclick="filterArticles('right')">Right</div>
+                    </div>
+                    <div id="articles-list" class="space-y-4">
+                        <!-- Article links will be inserted here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Sidebar -->
+            <div class="lg:col-span-1 space-y-6">
+                <!-- Coverage Details -->
+                <div class="bg-gray-800 p-6 rounded-lg shadow-lg">
+                    <h3 class="font-bold text-lg text-white mb-4">Coverage Details</h3>
+                    <div id="coverage-details-content" class="space-y-2 text-gray-300">
+                        <!-- Details will be populated by JS -->
+                        <p>Loading details...</p>
+                    </div>
+                </div>
+                <!-- Bias Distribution -->
+                <div class="bg-gray-800 p-6 rounded-lg shadow-lg">
+                    <h3 class="font-bold text-lg text-white mb-4">Bias Distribution</h3>
+                    <div id="bias-distribution-content" class="space-y-3">
+                        <!-- Bias bars will be populated by JS -->
+                        <p>Loading distribution...</p>
+                    </div>
+                </div>
+                <!-- Placeholder for Similar Topics -->
+                <div class="bg-gray-800 p-6 rounded-lg shadow-lg">
+                    <h3 class="font-bold text-lg text-white mb-4">Similar News Topics</h3>
+                    <div class="space-y-2 text-blue-400">
+                        <p>Cyber Security</p>
+                        <p>Hacking</p>
+                        <p>Privacy</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allArticlesData = []; // Store all articles globally to enable filtering
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const headlineEl = document.getElementById('main-headline');
+            const summaryTextEl = document.getElementById('ai-summary-text');
+            const articlesList = document.getElementById('articles-list');
+            const coverageDetailsEl = document.getElementById('coverage-details-content');
+            const biasDistEl = document.getElementById('bias-distribution-content');
+
+            const params = new URLSearchParams(window.location.search);
+            const storyId = params.get('id');
+
+            if (!storyId) {
+                headlineEl.textContent = "Error: No Story ID provided.";
+                return;
+            }
+
+            const API_BASE_URL = 'http://127.0.0.1:5000/api/story/';
+
+            const fetchStoryData = async () => {
+                try {
+                    const [detailsRes, summaryRes] = await Promise.all([
+                        fetch(`${API_BASE_URL}${storyId}`),
+                        fetch(`${API_BASE_URL}${storyId}/summary`)
+                    ]);
+
+                    if (!detailsRes.ok || !summaryRes.ok) throw new Error('Failed to fetch story data');
+
+                    const articles = await detailsRes.json();
+                    const analysis = await summaryRes.json();
+
+                    allArticlesData = articles; // Save for filtering
+
+                    // --- Populate the page ---
+                    headlineEl.textContent = articles[0]?.title || "Story Details";
+                    summaryTextEl.textContent = analysis.summaries.center || analysis.summaries.left || analysis.summaries.right || "No summary available.";
+
+                    renderArticles(articles);
+                    renderSidebar(articles);
+
+                } catch (error) {
+                    console.error("Error fetching story data:", error);
+                    headlineEl.textContent = "Failed to load story.";
+                }
+            };
+
+            fetchStoryData();
+        });
+
+        function renderArticles(articles) {
+            const articlesList = document.getElementById('articles-list');
+            articlesList.innerHTML = '';
+            articles.forEach(article => {
+                const articleEl = document.createElement('a');
+                articleEl.href = article.link;
+                articleEl.target = '_blank';
+                articleEl.className = 'block bg-gray-800 p-4 rounded-lg hover:bg-gray-700 transition-colors';
+
+                let biasColorClass = 'text-gray-400';
+                if (article.bias.includes('left')) biasColorClass = 'text-blue-400';
+                if (article.bias.includes('right')) biasColorClass = 'text-red-400';
+
+                articleEl.innerHTML = `
+                    <p class="font-semibold text-lg text-white">${article.title}</p>
+                    <p class="text-sm text-gray-400">${article.source} - <span class="font-medium capitalize ${biasColorClass}">${article.bias}</span></p>
+                `;
+                articlesList.appendChild(articleEl);
+            });
+        }
+
+        function renderSidebar(articles) {
+            const coverageDetailsEl = document.getElementById('coverage-details-content');
+            const biasDistEl = document.getElementById('bias-distribution-content');
+
+            const biasCounts = { left: 0, center: 0, right: 0 };
+            articles.forEach(article => {
+                if (article.bias.includes('left')) biasCounts.left++;
+                else if (article.bias.includes('right')) biasCounts.right++;
+                else biasCounts.center++;
+            });
+            const total = articles.length;
+
+            // Coverage Details
+            coverageDetailsEl.innerHTML = `
+                <div class="flex justify-between"><span>Total News Sources</span> <strong>${total}</strong></div>
+                <div class="flex justify-between"><span>Left</span> <strong>${biasCounts.left}</strong></div>
+                <div class="flex justify-between"><span>Center</span> <strong>${biasCounts.center}</strong></div>
+                <div class="flex justify-between"><span>Right</span> <strong>${biasCounts.right}</strong></div>
+            `;
+
+            // Bias Distribution
+            biasDistEl.innerHTML = '';
+            const biases = ['left', 'center', 'right'];
+            const colors = ['bg-blue-600', 'bg-gray-500', 'bg-red-600'];
+
+            biases.forEach((bias, index) => {
+                const count = biasCounts[bias];
+                const percentage = total > 0 ? (count / total) * 100 : 0;
+                const bar = document.createElement('div');
+                bar.innerHTML = `
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="text-sm capitalize">${bias}</span>
+                        <span class="text-xs text-gray-400">${count} sources</span>
+                    </div>
+                    <div class="w-full bg-gray-700 rounded-full h-2">
+                        <div class="${colors[index]} h-2 rounded-full" style="width: ${percentage}%"></div>
+                    </div>
+                `;
+                biasDistEl.appendChild(bar);
+            });
+        }
+
+        function filterArticles(bias) {
+            // Update active tab style
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(`tab-${bias}`).classList.add('active');
+
+            if (bias === 'all') {
+                renderArticles(allArticlesData);
+            } else {
+                const filtered = allArticlesData.filter(article => article.bias.includes(bias));
+                renderArticles(filtered);
+            }
+        }
+    </script>
+</body>
+
+</html>

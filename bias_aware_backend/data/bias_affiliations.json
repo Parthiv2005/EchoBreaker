@@ -1,0 +1,62 @@
+{
+  "ndtv": {
+    "bias": "center-left",
+    "country": "India",
+    "ownership": "NDTV Group",
+    "url": "https://www.ndtv.com"
+  },
+  "thehindu": {
+    "bias": "center-left",
+    "country": "India",
+    "ownership": "Kasturi & Sons",
+    "url": "https://www.thehindu.com"
+  },
+  "toi": {
+    "bias": "center-right",
+    "country": "India",
+    "ownership": "Bennett, Coleman & Co. Ltd.",
+    "url": "https://timesofindia.indiatimes.com"
+  },
+  "indianexpress": {
+    "bias": "center",
+    "country": "India",
+    "ownership": "Indian Express Group",
+    "url": "https://indianexpress.com"
+  },
+  "zeebharat": {
+    "bias": "center-right",
+    "country": "India",
+    "ownership": "Zee Media Corporation Limited",
+    "url": "https://zeenews.india.com/hindi"
+  },
+  "aajtak": {
+    "bias": "center-right",
+    "country": "India",
+    "ownership": "TV Today Network Ltd.",
+    "url": "https://www.aajtak.in"
+  },
+  "abp": {
+    "bias": "center-left",
+    "country": "India",
+    "ownership": "ABP Group",
+    "url": "https://www.abplive.com"
+  },
+  "world_sources": {
+    "bias": "center",
+    "country": "International",
+    "ownership": "Various",
+    "url": ""
+  },
+  "bbc": {
+    "bias": "left",
+    "country": "UK",
+    "ownership": "British Broadcasting Corporation",
+    "url": "https://www.bbc.com/news/world"
+  },
+  "news18": {
+    "bias": "center-right",
+    "country": "India",
+    "ownership": "Network18 Group",
+    "url": "https://www.news18.com"
+  }
+}
