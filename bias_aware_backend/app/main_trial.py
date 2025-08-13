@@ -15,7 +15,7 @@ from flask_cors import CORS
 import requests
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin
-from transformers import pipeline
+from transformers import pipeline # --- NEW: Import for local AI models ---
 
 from sentence_transformers import SentenceTransformer, util
 from bson import ObjectId
@@ -53,6 +53,7 @@ articles_collection.create_index("story_id")
 def scrape_article_text(url):
     try:
         headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'}
+        # --- FIX: Added a 10-second timeout to prevent hanging ---
         response = requests.get(url, headers=headers, timeout=10)
         response.raise_for_status()
         soup = BeautifulSoup(response.content, 'html.parser')
@@ -114,6 +115,7 @@ def parse_feed(source, bias_value, category, rss_url):
                 thumbnail_url = None
                 try:
                     headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'}
+                    # --- FIX: Added a 10-second timeout here as well ---
                     response = requests.get(link, headers=headers, timeout=10)
                     soup = BeautifulSoup(response.content, 'html.parser')
                     thumbnail_url = scrape_thumbnail(link, soup)
@@ -135,6 +137,7 @@ def parse_feed(source, bias_value, category, rss_url):
 
 def fetch_all_articles():
     feed_tasks = []
+    # --- MODIFICATION: Iterate through the new centralized config ---
     for source, source_data in NEWS_FEEDS.items():
         bias = source_data['bias']
         for category, url in source_data['feeds'].items():
@@ -214,60 +217,61 @@ def fetch_and_store_all_news():
     
     if updated_story_ids:
         print(f"Found {len(updated_story_ids)} new or updated stories. Generating summaries...")
-        for story_id in updated_story_ids:
-            generate_and_store_summary(story_id)
+        generate_summaries_in_batch(list(updated_story_ids))
 
-def generate_summary_locally(text_to_summarize):
-    try:
-        word_count = len(text_to_summarize.split())
-        if word_count < 50:
-            return "Source text is too short to generate a meaningful summary."
-        max_len = min(150, max(40, word_count // 2))
-        min_len = min(40, max(20, max_len // 2))
-        summary = SUMMARIZER(text_to_summarize, max_length=max_len, min_length=min_len, do_sample=False, truncation=True)
-        return summary[0]['summary_text']
-    except Exception as e:
-        print(f"Error during local summarization: {e}")
-        return "Could not generate summary."
+def generate_summaries_in_batch(story_ids):
+    """
+    Generates summaries for a list of story_ids more efficiently.
+    """
+    for story_id in story_ids:
+        articles = list(articles_collection.find({"story_id": story_id}))
+        if not articles: continue
+
+        bias_groups = {"left": [], "center": [], "right": []}
+        for article in articles:
+            text = article.get('full_text') if len(article.get('full_text', '')) > 100 else article.get('summary', '')
+            if "left" in article.get('bias', ''): bias_groups["left"].append(text)
+            elif "right" in article.get('bias', ''): bias_groups["right"].append(text)
+            else: bias_groups["center"].append(text)
+        
+        texts_to_summarize = []
+        biases_to_process = []
+        for bias, texts in bias_groups.items():
+            if texts:
+                texts_to_summarize.append(" ".join(texts))
+                biases_to_process.append(bias)
+
+        if not texts_to_summarize: continue
+
+        # --- BATCH SUMMARIZATION ---
+        generated_summaries = SUMMARIZER(texts_to_summarize, max_length=150, min_length=40, do_sample=False, truncation=True)
+        
+        summaries = {biases_to_process[i]: s['summary_text'] for i, s in enumerate(generated_summaries)}
+
+        comparison = generate_comparison_locally(summaries)
+
+        stories_collection.update_one(
+            {"_id": story_id},
+            {"$set": {"summaries": summaries, "comparison": comparison, "last_updated": datetime.now(timezone.utc)}},
+            upsert=True
+        )
+        print(f"  -> Saved summary for story_id: {story_id}")
+
 
 def generate_comparison_locally(summaries):
-    prompt = "You are a neutral news analyst. Below are summaries of the same news story from different political perspectives. Provide a brief, comparative analysis highlighting the differences in focus, tone, and key facts mentioned in each. Do not take a side.\n\n"
+    prompt = "You are a neutral, fact-focused news analyst. Below are summaries of the same news event from multiple political perspectives. Compare them objectively, noting differences in focus, tone, and key facts or omissions. Present your analysis concisely and without expressing personal opinions or favoring any perspective. Structure your answer as: Focus differences – how each version frames the story. Tone differences – emotional or rhetorical style used. Factual differences – facts emphasized, downplayed, or missing.\n\n"
     if summaries.get('left'): prompt += f"Left Perspective Summary: {summaries['left']}\n\n"
     if summaries.get('center'): prompt += f"Center Perspective Summary: {summaries['center']}\n\n"
     if summaries.get('right'): prompt += f"Right Perspective Summary: {summaries['right']}\n\n"
     prompt += "Comparative Analysis:"
     try:
-        word_count = len(prompt.split())
-        if word_count < 50:
-            return "Not enough distinct perspectives to generate a meaningful comparison."
-        max_len = min(200, max(50, word_count // 2))
-        min_len = min(50, max(25, max_len // 2))
-        comparison = SUMMARIZER(prompt, max_length=max_len, min_length=min_len, do_sample=False, truncation=True)
+        if len(prompt.split()) < 50: return "Not enough distinct perspectives to generate a meaningful comparison."
+        comparison = SUMMARIZER(prompt, max_length=200, min_length=50, do_sample=False, truncation=True)
         return comparison[0]['summary_text']
     except Exception as e:
         print(f"Error during local comparison generation: {e}")
         return "Could not generate bias comparison."
 
-def generate_and_store_summary(story_id):
-    articles = list(articles_collection.find({"story_id": story_id}))
-    if not articles: return
-
-    bias_groups = {"left": [], "center": [], "right": []}
-    for article in articles:
-        text = article.get('full_text') if len(article.get('full_text', '')) > 100 else article.get('summary', '')
-        if "left" in article.get('bias', ''): bias_groups["left"].append(text)
-        elif "right" in article.get('bias', ''): bias_groups["right"].append(text)
-        else: bias_groups["center"].append(text)
-    
-    summaries = {bias: generate_summary_locally(" ".join(texts)) for bias, texts in bias_groups.items() if texts}
-    comparison = generate_comparison_locally(summaries)
-
-    stories_collection.update_one(
-        {"_id": story_id},
-        {"$set": {"summaries": summaries, "comparison": comparison, "last_updated": datetime.now(timezone.utc)}},
-        upsert=True
-    )
-    print(f"  -> Saved summary for story_id: {story_id}")
 
 # --- API Endpoints ---
 @app.route("/api/stories", methods=["GET"])

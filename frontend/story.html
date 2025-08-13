@@ -16,20 +16,33 @@
             /* Light text */
         }
 
-        .tab {
+        .summary-tab {
+            cursor: pointer;
+            padding: 8px 12px;
+            border-radius: 6px;
+            transition: background-color 0.2s ease-in-out;
+            border: 1px solid #374151;
+        }
+
+        .summary-tab.active {
+            background-color: #374151;
+            color: #F9FAFB;
+        }
+
+        .article-tab {
             cursor: pointer;
             padding: 8px 16px;
             border-bottom: 2px solid transparent;
             transition: all 0.2s ease-in-out;
         }
 
-        .tab.active {
+        .article-tab.active {
             color: #3B82F6;
             /* Blue */
             border-bottom-color: #3B82F6;
         }
 
-        .tab:hover {
+        .article-tab:hover {
             background-color: #374151;
         }
     </style>
@@ -47,19 +60,24 @@
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <!-- Left Column: Main Content -->
             <div class="lg:col-span-2">
-                <!-- AI Summary -->
+                <!-- AI Summary with Tabs -->
                 <div id="ai-summary-container" class="bg-gray-800 p-6 rounded-lg shadow-lg mb-8">
-                    <h2 class="text-xl font-bold text-white mb-2">AI Summary</h2>
-                    <p id="ai-summary-text" class="text-gray-300 leading-relaxed">Loading summary...</p>
+                    <div id="summary-tabs" class="flex items-center gap-2 mb-4">
+                        <!-- Summary tabs will be inserted here -->
+                    </div>
+                    <div id="summary-content">
+                        <p id="ai-summary-text" class="text-gray-300 leading-relaxed list-disc pl-5 space-y-2">Loading
+                            summary...</p>
+                    </div>
                 </div>
 
                 <!-- Articles Section -->
                 <div>
                     <div class="flex border-b border-gray-700 mb-4">
-                        <div id="tab-all" class="tab active" onclick="filterArticles('all')">All Articles</div>
-                        <div id="tab-left" class="tab" onclick="filterArticles('left')">Left</div>
-                        <div id="tab-center" class="tab" onclick="filterArticles('center')">Center</div>
-                        <div id="tab-right" class="tab" onclick="filterArticles('right')">Right</div>
+                        <div id="tab-all" class="article-tab active" onclick="filterArticles('all')">All Articles</div>
+                        <div id="tab-left" class="article-tab" onclick="filterArticles('left')">Left</div>
+                        <div id="tab-center" class="article-tab" onclick="filterArticles('center')">Center</div>
+                        <div id="tab-right" class="article-tab" onclick="filterArticles('right')">Right</div>
                     </div>
                     <div id="articles-list" class="space-y-4">
                         <!-- Article links will be inserted here -->
@@ -73,7 +91,6 @@
                 <div class="bg-gray-800 p-6 rounded-lg shadow-lg">
                     <h3 class="font-bold text-lg text-white mb-4">Coverage Details</h3>
                     <div id="coverage-details-content" class="space-y-2 text-gray-300">
-                        <!-- Details will be populated by JS -->
                         <p>Loading details...</p>
                     </div>
                 </div>
@@ -81,7 +98,6 @@
                 <div class="bg-gray-800 p-6 rounded-lg shadow-lg">
                     <h3 class="font-bold text-lg text-white mb-4">Bias Distribution</h3>
                     <div id="bias-distribution-content" class="space-y-3">
-                        <!-- Bias bars will be populated by JS -->
                         <p>Loading distribution...</p>
                     </div>
                 </div>
@@ -99,15 +115,11 @@
     </div>
 
     <script>
-        let allArticlesData = []; // Store all articles globally to enable filtering
+        let allArticlesData = [];
+        let analysisData = {};
 
         document.addEventListener('DOMContentLoaded', () => {
             const headlineEl = document.getElementById('main-headline');
-            const summaryTextEl = document.getElementById('ai-summary-text');
-            const articlesList = document.getElementById('articles-list');
-            const coverageDetailsEl = document.getElementById('coverage-details-content');
-            const biasDistEl = document.getElementById('bias-distribution-content');
-
             const params = new URLSearchParams(window.location.search);
             const storyId = params.get('id');
 
@@ -118,26 +130,38 @@
 
             const API_BASE_URL = 'http://127.0.0.1:5000/api/story/';
 
+            // --- MODIFICATION: Fetch in two stages ---
             const fetchStoryData = async () => {
                 try {
-                    const [detailsRes, summaryRes] = await Promise.all([
-                        fetch(`${API_BASE_URL}${storyId}`),
-                        fetch(`${API_BASE_URL}${storyId}/summary`)
-                    ]);
-
-                    if (!detailsRes.ok || !summaryRes.ok) throw new Error('Failed to fetch story data');
+                    // Stage 1: Fetch essential article details first
+                    const detailsRes = await fetch(`${API_BASE_URL}${storyId}`);
+                    if (!detailsRes.ok) throw new Error('Failed to fetch article details');
 
                     const articles = await detailsRes.json();
-                    const analysis = await summaryRes.json();
+                    allArticlesData = articles;
 
-                    allArticlesData = articles; // Save for filtering
-
-                    // --- Populate the page ---
+                    // Immediately render the parts of the page that don't depend on the AI summary
                     headlineEl.textContent = articles[0]?.title || "Story Details";
-                    summaryTextEl.textContent = analysis.summaries.center || analysis.summaries.left || analysis.summaries.right || "No summary available.";
-
                     renderArticles(articles);
                     renderSidebar(articles);
+
+                    // Stage 2: Now, try to fetch the AI summary
+                    try {
+                        const summaryRes = await fetch(`${API_BASE_URL}${storyId}/summary`);
+                        if (!summaryRes.ok) {
+                            throw new Error('Summary not ready yet');
+                        }
+                        analysisData = await summaryRes.json();
+
+                        renderSummaryTabs();
+                        const defaultBias = analysisData.summaries.center ? 'center' : Object.keys(analysisData.summaries)[0];
+                        updateSummaryContent(defaultBias);
+
+                    } catch (summaryError) {
+                        console.warn("Could not fetch summary:", summaryError);
+                        const summaryTextEl = document.getElementById('ai-summary-text');
+                        summaryTextEl.textContent = "AI summary is being generated. Please check back in a moment.";
+                    }
 
                 } catch (error) {
                     console.error("Error fetching story data:", error);
@@ -147,6 +171,39 @@
 
             fetchStoryData();
         });
+
+        function renderSummaryTabs() {
+            const tabsContainer = document.getElementById('summary-tabs');
+            tabsContainer.innerHTML = '';
+            const availableBiases = ['left', 'center', 'right', 'comparison'];
+
+            availableBiases.forEach(bias => {
+                if ((bias !== 'comparison' && analysisData.summaries[bias]) || (bias === 'comparison' && analysisData.comparison)) {
+                    const tab = document.createElement('div');
+                    tab.id = `summary-tab-${bias}`;
+                    tab.className = 'summary-tab';
+                    tab.textContent = bias === 'comparison' ? 'Bias Comparison' : bias.charAt(0).toUpperCase() + bias.slice(1);
+                    tab.onclick = () => updateSummaryContent(bias);
+                    tabsContainer.appendChild(tab);
+                }
+            });
+            const firstTab = tabsContainer.querySelector('.summary-tab');
+            if (firstTab) firstTab.classList.add('active');
+        }
+
+        function updateSummaryContent(bias) {
+            document.querySelectorAll('.summary-tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(`summary-tab-${bias}`).classList.add('active');
+
+            const summaryTextEl = document.getElementById('ai-summary-text');
+            let content = "";
+            if (bias === 'comparison') {
+                content = analysisData.comparison;
+            } else {
+                content = analysisData.summaries[bias];
+            }
+            summaryTextEl.innerHTML = content.split('. ').map(sentence => `<li>${sentence}</li>`).join('');
+        }
 
         function renderArticles(articles) {
             const articlesList = document.getElementById('articles-list');
@@ -181,7 +238,6 @@
             });
             const total = articles.length;
 
-            // Coverage Details
             coverageDetailsEl.innerHTML = `
                 <div class="flex justify-between"><span>Total News Sources</span> <strong>${total}</strong></div>
                 <div class="flex justify-between"><span>Left</span> <strong>${biasCounts.left}</strong></div>
@@ -189,7 +245,6 @@
                 <div class="flex justify-between"><span>Right</span> <strong>${biasCounts.right}</strong></div>
             `;
 
-            // Bias Distribution
             biasDistEl.innerHTML = '';
             const biases = ['left', 'center', 'right'];
             const colors = ['bg-blue-600', 'bg-gray-500', 'bg-red-600'];
@@ -212,8 +267,7 @@
         }
 
         function filterArticles(bias) {
-            // Update active tab style
-            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.article-tab').forEach(t => t.classList.remove('active'));
             document.getElementById(`tab-${bias}`).classList.add('active');
 
             if (bias === 'all') {
