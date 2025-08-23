@@ -12,6 +12,13 @@ from urllib.parse import urljoin
 from bson import ObjectId
 import os
 import redis
+import torch
+
+# --- GPU CHECK ---
+if torch.cuda.is_available():
+    print("GPU is available and will be used!")
+else:
+    print("GPU not found, falling back to CPU.")
 
 from bias_aware_backend.app.feeds_config import NEWS_FEEDS
 
@@ -26,7 +33,6 @@ client = MongoClient(MONGO_URI)
 db = client["bias_aware_news"]
 articles_collection = db["articles"]
 stories_collection = db["stories"]
-# --- EDIT: Changed 'localhost' to 'redis' to connect to the Redis container ---
 redis_client = redis.Redis(host='redis', port=6379, db=0)
 
 
@@ -73,20 +79,39 @@ async def scrape_article_content(session, url):
 
             return full_text if len(full_text) > 200 else "", thumbnail
     except Exception as e:
-        print(f"    -> Could not scrape {url}: {e}")
+        # This error is expected for sites that block scraping
+        # print(f"    -> Could not scrape {url}: {e}")
         return "", None
 
+# --- EDIT: Improved Thumbnail Scraping Logic ---
 def scrape_thumbnail(url, soup):
+    """
+    Scrapes for the best possible thumbnail image.
+    1. Prioritizes social media meta tags (og:image, twitter:image) which are most reliable.
+    2. Falls back to searching for the first image within the main <article> or <main> tag.
+       This is much more accurate than grabbing the first image on the entire page (which is often a logo).
+    3. Returns None if no suitable image is found.
+    """
+    # 1. Prioritize social media meta tags
     og_image = soup.find('meta', property='og:image')
     if og_image and og_image.get('content'):
         return og_image['content']
+
     twitter_image = soup.find('meta', attrs={'name': 'twitter:image'})
     if twitter_image and twitter_image.get('content'):
         return twitter_image['content']
-    img = soup.find('img')
-    if img and img.get('src'):
-        return urljoin(url, img['src'])
+
+    # 2. Fallback to searching within the main article content
+    main_content = soup.find('article') or soup.find('main')
+    if main_content:
+        img = main_content.find('img')
+        if img and img.get('src'):
+            # Construct absolute URL if the src is relative
+            return urljoin(url, img['src'])
+
+    # 3. If no image is found in the main content, return None
     return None
+
 
 async def parse_feed_async(session, source, bias_value, category, rss_url):
     print(f"Fetching feed: {source} - {category}...")

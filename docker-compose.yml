@@ -46,6 +46,14 @@ services:
     depends_on:
       - redis
       - mongo
+    # --- THIS SECTION ENABLES GPU ACCESS ---
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
 
 # Define the volume for MongoDB data persistence
 volumes:
