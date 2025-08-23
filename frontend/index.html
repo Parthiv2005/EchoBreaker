@@ -1,180 +1,193 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Bias-Aware News</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-        rel="stylesheet" />
+          rel="stylesheet" />
     <style>
         body {
             font-family: 'Inter', sans-serif;
             background-color: #111827;
-            /* Dark background */
             color: #D1D5DB;
-            /* Light text */
         }
-
         .loader {
             border: 8px solid #374151;
-            /* Darker loader base */
             border-top: 8px solid #3B82F6;
-            /* Blue spinner */
             border-radius: 50%;
             width: 60px;
             height: 60px;
             animation: spin 1s linear infinite;
             margin: 50px auto;
         }
-
         @keyframes spin {
-            0% {
-                transform: rotate(0deg);
-            }
-
-            100% {
-                transform: rotate(360deg);
-            }
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
         }
     </style>
 </head>
-
 <body class="bg-gray-900">
 
-    <div class="container mx-auto px-4 py-8">
-        <header class="text-center mb-12">
-            <h1 class="text-5xl font-extrabold text-white">Bias-Aware News</h1>
-            <p class="text-lg text-gray-400 mt-2">See every side of the story.</p>
-        </header>
+<div class="container mx-auto px-4 py-8">
+    <header class="text-center mb-12">
+        <h1 class="text-5xl font-extrabold text-white">EchoBreaker</h1>
+        <p class="text-lg text-gray-400 mt-2">See every side of the story.</p>
+    </header>
 
-        <main id="stories-container" class="space-y-4">
-            <!-- Story items will be inserted here by JavaScript -->
-        </main>
+    <main id="stories-container" class="space-y-4">
+        <!-- Story items will be inserted here by JavaScript -->
+    </main>
 
-        <div id="loader-container" class="text-center py-10">
-            <div class="loader"></div>
-            <p class="text-gray-400 mt-4 text-lg">Fetching the latest stories...</p>
-        </div>
+    <div id="loader-container" class="text-center py-10">
+        <div class="loader"></div>
+        <p class="text-gray-400 mt-4 text-lg">Fetching the latest stories...</p>
     </div>
+</div>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const storiesContainer = document.getElementById('stories-container');
-            const loaderContainer = document.getElementById('loader-container');
-            const API_URL = 'http://127.0.0.1:5000/api/stories';
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const storiesContainer = document.getElementById('stories-container');
+        const loaderContainer = document.getElementById('loader-container');
 
-            const createStoryCard = (story) => {
-                const card = document.createElement('a');
-                card.href = `story.html?id=${story._id}`;
-                card.className = 'max-w-4xl mx-auto bg-gray-800 text-white rounded-lg p-4 flex items-center gap-6 shadow-lg hover:bg-gray-700 transition-colors duration-300';
+        const API_BASE_URL = 'http://localhost:5000';
+        const API_URL = `${API_BASE_URL}/api/stories`;
 
-                const infoDiv = document.createElement('div');
-                infoDiv.className = 'flex-1';
+        const socket = io(API_BASE_URL);
 
-                const categories = document.createElement('div');
-                categories.className = 'text-sm text-gray-400 mb-2 uppercase tracking-wider';
-                categories.textContent = story.categories.join(' · ');
-
-                const headline = document.createElement('h2');
-                headline.className = 'text-2xl font-bold mb-4 leading-snug text-gray-100';
-                headline.textContent = story.main_headline;
-
-                const biasDiv = document.createElement('div');
-                biasDiv.className = 'flex items-center gap-4';
-
-                const biasBar = document.createElement('div');
-                biasBar.className = 'flex-1 h-2 rounded-full overflow-hidden flex bg-gray-600';
-
-                const biasCounts = { left: 0, center: 0, right: 0 };
-                story.sources.forEach(source => {
-                    if (source.bias.includes('left')) biasCounts.left++;
-                    else if (source.bias.includes('right')) biasCounts.right++;
-                    else if (source.bias.includes('center')) biasCounts.center++;
-                });
-                const totalSources = story.sources.length || 1;
-
-                const leftPercent = (biasCounts.left / totalSources) * 100;
-                const centerPercent = (biasCounts.center / totalSources) * 100;
-                const rightPercent = (biasCounts.right / totalSources) * 100;
-
-                if (leftPercent > 0) {
-                    const leftBar = document.createElement('div');
-                    leftBar.className = 'bg-blue-600';
-                    leftBar.style.width = `${leftPercent}%`;
-                    biasBar.appendChild(leftBar);
-                }
-                if (centerPercent > 0) {
-                    const centerBar = document.createElement('div');
-                    centerBar.className = 'bg-gray-400';
-                    centerBar.style.width = `${centerPercent}%`;
-                    biasBar.appendChild(centerBar);
-                }
-                if (rightPercent > 0) {
-                    const rightBar = document.createElement('div');
-                    rightBar.className = 'bg-red-600';
-                    rightBar.style.width = `${rightPercent}%`;
-                    biasBar.appendChild(rightBar);
-                }
-
-                const sourceCount = document.createElement('div');
-                sourceCount.className = 'text-sm text-gray-400 whitespace-nowrap';
-                sourceCount.textContent = `${story.article_count} articles from ${story.sources.length} sources`;
-
-                biasDiv.appendChild(biasBar);
-                biasDiv.appendChild(sourceCount);
-
-                infoDiv.appendChild(categories);
-                infoDiv.appendChild(headline);
-                infoDiv.appendChild(biasDiv);
-
-                const thumbnailDiv = document.createElement('div');
-                thumbnailDiv.className = 'w-40 h-28 relative overflow-hidden rounded-lg flex-shrink-0';
-
-                const thumbnailImg = document.createElement('img');
-                thumbnailImg.src = story.thumbnail;
-                thumbnailImg.alt = story.main_headline;
-                thumbnailImg.className = 'w-full h-full object-cover';
-                thumbnailImg.onerror = () => {
-                    thumbnailImg.src = `https://placehold.co/160x112/1F2937/FFFFFF?text=Image`;
-                };
-
-                thumbnailDiv.appendChild(thumbnailImg);
-                card.appendChild(infoDiv);
-                card.appendChild(thumbnailDiv);
-
-                return card;
-            };
-
-            const fetchStories = async () => {
-                try {
-                    const response = await fetch(API_URL);
-                    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-                    const data = await response.json();
-
-                    loaderContainer.style.display = 'none';
-
-                    if (data.stories && data.stories.length > 0) {
-                        storiesContainer.innerHTML = '';
-                        data.stories.forEach(story => {
-                            const card = createStoryCard(story);
-                            storiesContainer.appendChild(card);
-                        });
-                    } else {
-                        storiesContainer.innerHTML = '<p class="text-center col-span-full text-gray-400">No stories found matching the criteria.</p>';
-                    }
-                } catch (error) {
-                    console.error("Failed to fetch stories:", error);
-                    loaderContainer.style.display = 'none';
-                    storiesContainer.innerHTML = `<p class="text-center col-span-full text-red-500">Error fetching stories. Make sure the backend is running at ${API_URL}.</p>`;
-                }
-            };
-
-            fetchStories();
+        socket.on('connect', () => {
+            console.log('Connected to real-time server!');
         });
-    </script>
+
+        socket.on('new_story', (story) => {
+            console.log('New story received via WebSocket:', story);
+            loaderContainer.style.display = 'none';
+
+            const placeholder = storiesContainer.querySelector('.placeholder-message');
+            if (placeholder) placeholder.remove();
+
+            const existingCard = storiesContainer.querySelector(`[data-story-id="${story._id}"]`);
+            if (!existingCard) {
+                const card = createStoryCard(story);
+                storiesContainer.prepend(card);
+            }
+        });
+
+        const createStoryCard = (story) => {
+            const card = document.createElement('a');
+
+            // --- THIS IS THE FIX: Changed '#' to the correct story.html link ---
+            card.href = `story.html?id=${story._id}`;
+
+            card.className = 'max-w-4xl mx-auto bg-gray-800 text-white rounded-lg p-4 flex items-center gap-6 shadow-lg hover:bg-gray-700 transition-colors duration-300';
+            card.dataset.storyId = story._id;
+
+            const infoDiv = document.createElement('div');
+            infoDiv.className = 'flex-1';
+
+            const categories = document.createElement('div');
+            categories.className = 'text-sm text-gray-400 mb-2 uppercase tracking-wider';
+            categories.textContent = story.categories.join(' · ');
+
+            const headline = document.createElement('h2');
+            headline.className = 'text-2xl font-bold mb-4 leading-snug text-gray-100';
+            headline.textContent = story.main_headline;
+
+            const biasDiv = document.createElement('div');
+            biasDiv.className = 'flex items-center gap-4';
+
+            const biasBar = document.createElement('div');
+            biasBar.className = 'flex-1 h-2 rounded-full overflow-hidden flex bg-gray-600';
+
+            const biasCounts = { left: 0, center: 0, right: 0 };
+            story.sources.forEach(source => {
+                if (source.bias.includes('left')) biasCounts.left++;
+                else if (source.bias.includes('right')) biasCounts.right++;
+                else if (source.bias.includes('center')) biasCounts.center++;
+            });
+            const totalSources = story.sources.length || 1;
+
+            const leftPercent = (biasCounts.left / totalSources) * 100;
+            const centerPercent = (biasCounts.center / totalSources) * 100;
+            const rightPercent = (biasCounts.right / totalSources) * 100;
+
+            if (leftPercent > 0) {
+                const leftBar = document.createElement('div');
+                leftBar.className = 'bg-blue-600';
+                leftBar.style.width = `${leftPercent}%`;
+                biasBar.appendChild(leftBar);
+            }
+            if (centerPercent > 0) {
+                const centerBar = document.createElement('div');
+                centerBar.className = 'bg-gray-400';
+                centerBar.style.width = `${centerPercent}%`;
+                biasBar.appendChild(centerBar);
+            }
+            if (rightPercent > 0) {
+                const rightBar = document.createElement('div');
+                rightBar.className = 'bg-red-600';
+                rightBar.style.width = `${rightPercent}%`;
+                biasBar.appendChild(rightBar);
+            }
+
+            const sourceCount = document.createElement('div');
+            sourceCount.className = 'text-sm text-gray-400 whitespace-nowrap';
+            sourceCount.textContent = `${story.article_count} articles from ${story.sources.length} sources`;
+
+            biasDiv.appendChild(biasBar);
+            biasDiv.appendChild(sourceCount);
+
+            infoDiv.appendChild(categories);
+            infoDiv.appendChild(headline);
+            infoDiv.appendChild(biasDiv);
+
+            const thumbnailDiv = document.createElement('div');
+            thumbnailDiv.className = 'w-40 h-28 relative overflow-hidden rounded-lg flex-shrink-0';
+
+            const thumbnailImg = document.createElement('img');
+            thumbnailImg.src = story.thumbnail;
+            thumbnailImg.alt = story.main_headline;
+            thumbnailImg.className = 'w-full h-full object-cover';
+            thumbnailImg.onerror = () => {
+                thumbnailImg.src = `https://placehold.co/160x112/1F2937/FFFFFF?text=Image`;
+            };
+
+            thumbnailDiv.appendChild(thumbnailImg);
+            card.appendChild(infoDiv);
+            card.appendChild(thumbnailDiv);
+
+            return card;
+        };
+
+        const fetchStories = async () => {
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                const data = await response.json();
+
+                loaderContainer.style.display = 'none';
+
+                if (data.stories && data.stories.length > 0) {
+                    storiesContainer.innerHTML = '';
+                    data.stories.forEach(story => {
+                        const card = createStoryCard(story);
+                        storiesContainer.appendChild(card);
+                    });
+                } else {
+                    storiesContainer.innerHTML = '<p class="text-center col-span-full text-gray-400 placeholder-message">No stories found yet. The worker is fetching them now...</p>';
+                }
+            } catch (error) {
+                console.error("Failed to fetch stories:", error);
+                loaderContainer.style.display = 'none';
+                storiesContainer.innerHTML = `<p class="text-center col-span-full text-red-500 placeholder-message">Error fetching stories. Make sure the backend Docker containers are running.</p>`;
+            }
+        };
+
+        fetchStories();
+    });
+</script>
 
 </body>
-
 </html>

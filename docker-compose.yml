@@ -1,0 +1,52 @@
+services:
+  # MongoDB Database
+  mongo:
+    image: mongo:latest
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+  # Redis message broker
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+
+  # Flask backend
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./bias_aware_backend:/app/bias_aware_backend
+    environment:
+      MONGO_URI: mongodb://mongo:27017/
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+    command: gunicorn --worker-class geventwebsocket.gunicorn.workers.GeventWebSocketWorker --bind 0.0.0.0:5000 --workers 4 bias_aware_backend.app.main:app
+    depends_on:
+      - redis
+      - mongo
+
+  # Celery worker
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./bias_aware_backend:/app/bias_aware_backend
+    environment:
+      MONGO_URI: mongodb://mongo:27017/
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+    command: celery -A bias_aware_backend.app.tasks worker --loglevel=info --concurrency=1
+    depends_on:
+      - redis
+      - mongo
+
+# Define the volume for MongoDB data persistence
+volumes:
+  mongo-data:

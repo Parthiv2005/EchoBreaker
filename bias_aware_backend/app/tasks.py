@@ -9,24 +9,26 @@ from datetime import datetime, timezone, timedelta
 import numpy as np
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin
-from transformers import pipeline
-from sentence_transformers import SentenceTransformer, util
 from bson import ObjectId
+import os
+import redis
 
-# --- MODIFICATION: No longer imports from app, uses its own config ---
 from bias_aware_backend.app.feeds_config import NEWS_FEEDS
 
 # --- Celery Configuration ---
-CELERY_BROKER_URL = 'redis://localhost:6379/0'
-CELERY_RESULT_BACKEND = 'redis://localhost:6379/0'
-
+CELERY_BROKER_URL = os.getenv('CELERY_BROKER_URL', 'redis://redis:6379/0')
+CELERY_RESULT_BACKEND = os.getenv('CELERY_RESULT_BACKEND', 'redis://redis:6379/0')
 celery = Celery('tasks', broker=CELERY_BROKER_URL, backend=CELERY_RESULT_BACKEND)
 
-# --- Database Setup (inside the worker) ---
-client = MongoClient("mongodb://localhost:27017/")
+# --- Database & Redis Setup (inside the worker) ---
+MONGO_URI = os.getenv("MONGO_URI", "mongodb://mongo:27017/")
+client = MongoClient(MONGO_URI)
 db = client["bias_aware_news"]
 articles_collection = db["articles"]
 stories_collection = db["stories"]
+# --- EDIT: Changed 'localhost' to 'redis' to connect to the Redis container ---
+redis_client = redis.Redis(host='redis', port=6379, db=0)
+
 
 # --- Models are loaded inside the tasks (lazy loading) ---
 CLUSTER_MODEL = None
@@ -36,6 +38,7 @@ def get_cluster_model():
     """ Loads the clustering model if it hasn't been loaded yet. """
     global CLUSTER_MODEL
     if CLUSTER_MODEL is None:
+        from sentence_transformers import SentenceTransformer
         print("Loading sentence-transformer model for clustering in worker...")
         CLUSTER_MODEL = SentenceTransformer('all-MiniLM-L6-v2')
         print("Clustering model loaded.")
@@ -45,6 +48,7 @@ def get_summarizer_model():
     """ Loads the summarization model if it hasn't been loaded yet. """
     global SUMMARIZER
     if SUMMARIZER is None:
+        from transformers import pipeline
         print("Loading summarization model locally in worker...")
         SUMMARIZER = pipeline("summarization", model="sshleifer/distilbart-cnn-12-6")
         print("Summarization model loaded.")
@@ -54,7 +58,7 @@ def get_summarizer_model():
 async def scrape_article_content(session, url):
     try:
         headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'}
-        async with session.get(url, headers=headers, timeout=10) as response:
+        async with session.get(url, headers=headers, timeout=30) as response:
             response.raise_for_status()
             html = await response.text()
             soup = BeautifulSoup(html, 'html.parser')
@@ -72,10 +76,22 @@ async def scrape_article_content(session, url):
         print(f"    -> Could not scrape {url}: {e}")
         return "", None
 
+def scrape_thumbnail(url, soup):
+    og_image = soup.find('meta', property='og:image')
+    if og_image and og_image.get('content'):
+        return og_image['content']
+    twitter_image = soup.find('meta', attrs={'name': 'twitter:image'})
+    if twitter_image and twitter_image.get('content'):
+        return twitter_image['content']
+    img = soup.find('img')
+    if img and img.get('src'):
+        return urljoin(url, img['src'])
+    return None
+
 async def parse_feed_async(session, source, bias_value, category, rss_url):
     print(f"Fetching feed: {source} - {category}...")
     try:
-        async with session.get(rss_url, timeout=10) as response:
+        async with session.get(rss_url, timeout=30, allow_redirects=True) as response:
             feed_text = await response.text()
             feed = feedparser.parse(feed_text)
             if feed.bozo: return []
@@ -112,7 +128,7 @@ async def parse_feed_async(session, source, bias_value, category, rss_url):
             print(f"--> SUCCESS: Scraped {len(parsed_articles)} new articles for {source} - {category}.")
             return parsed_articles
     except Exception as e:
-        print(f"### FAILED to process feed {source} - {category}: {e}\n")
+        print(f"### FAILED to process feed {source} - {category}: ErrorType={type(e).__name__}, Message='{e}'\n")
         return []
 
 # --- Celery Task Definitions ---
@@ -140,6 +156,7 @@ def start_news_pipeline():
 
 @celery.task
 def process_and_cluster_articles(new_articles):
+    from sentence_transformers import util
     model = get_cluster_model()
     print(f"Clustering {len(new_articles)} new articles...")
 
@@ -233,14 +250,5 @@ def generate_story_summary(story_id_str):
     )
     print(f"  -> Saved summary for story_id: {story_id}")
 
-def scrape_thumbnail(url, soup):
-    og_image = soup.find('meta', property='og:image')
-    if og_image and og_image.get('content'):
-        return og_image['content']
-    twitter_image = soup.find('meta', attrs={'name': 'twitter:image'})
-    if twitter_image and twitter_image.get('content'):
-        return twitter_image['content']
-    img = soup.find('img')
-    if img and img.get('src'):
-        return urljoin(url, img['src'])
-    return None
+    redis_client.publish('story_updates', story_id_str)
+    print(f"  -> Published update for story_id: {story_id_str}")

@@ -15,7 +15,7 @@ from flask_cors import CORS
 import requests
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin
-from transformers import pipeline # --- NEW: Import for local AI models ---
+from transformers import pipeline
 
 from sentence_transformers import SentenceTransformer, util
 from bson import ObjectId
@@ -23,6 +23,7 @@ from bson import ObjectId
 from bias_aware_backend.app import create_app
 # --- MODIFICATION: Import the new centralized config ---
 from bias_aware_backend.app.feeds_config import NEWS_FEEDS
+import os
 
 
 # --- Create the Flask App and apply CORS ONCE ---
@@ -38,31 +39,54 @@ print("Loading summarization model locally... (This may take a while on first ru
 SUMMARIZER = pipeline("summarization", model="sshleifer/distilbart-cnn-12-6")
 print("Summarization model loaded.")
 
+# --- NEW: Load a separate model for text generation/comparison ---
+print("Loading text generation model for comparison...")
+COMPARER = pipeline("text2text-generation", model="t5-small")
+print("Comparison model loaded.")
+
 
 # --- Database Setup ---
-client = MongoClient("mongodb://localhost:27017/")
+MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017/")
+client = MongoClient(MONGO_URI)
 db = client["bias_aware_news"]
 articles_collection = db["articles"]
-stories_collection = db["stories"] 
+stories_collection = db["stories"]
 articles_collection.create_index("link", unique=True)
 articles_collection.create_index("fetched_at")
 articles_collection.create_index("story_id")
 
 
-# --- Web Scraping & Parsing Functions ---
+# --- MODIFIED: Smarter Web Scraping Function ---
 def scrape_article_text(url):
+    """
+    Scrapes the main text content from a given article URL, trying to avoid
+    footers and boilerplate text.
+    """
     try:
         headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'}
-        # --- FIX: Added a 10-second timeout to prevent hanging ---
         response = requests.get(url, headers=headers, timeout=10)
         response.raise_for_status()
         soup = BeautifulSoup(response.content, 'html.parser')
-        main_content = soup.find('article') or soup.find('main') or soup
+
+        main_content = soup.find('article') or soup.find('main') or soup.find(id='main-content') or soup.find(class_='main-content') or soup
+
         paragraphs = main_content.find_all('p')
+
         end_phrases = ['read more', 'about the author', 'for the latest news', 'download the', 'follow us on']
-        content = [p.get_text() for p in paragraphs if not any(phrase in p.get_text().lower() for phrase in end_phrases)]
+
+        content = []
+        for p in paragraphs:
+            text = p.get_text().lower()
+            if any(phrase in text for phrase in end_phrases):
+                break
+            content.append(p.get_text())
+
         full_text = ' '.join(content)
-        return full_text if len(full_text) > 200 else ""
+
+        if len(full_text) < 200:
+            return ""
+
+        return full_text
     except requests.RequestException as e:
         print(f"    -> Could not scrape text from {url}: {e}")
         return ""
@@ -89,7 +113,7 @@ def parse_feed(source, bias_value, category, rss_url):
             return []
 
         start_of_yesterday = (datetime.now(timezone.utc) - timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
-        
+
         recent_entries = []
         for entry in feed.entries:
             published_dt = None
@@ -99,13 +123,13 @@ def parse_feed(source, bias_value, category, rss_url):
                 except (ValueError, TypeError): continue
             if published_dt and published_dt >= start_of_yesterday:
                 recent_entries.append(entry)
-        
+
         if not recent_entries: return []
 
         recent_links = [entry.get("link") for entry in recent_entries if entry.get("link")]
         existing_links = {doc['link'] for doc in articles_collection.find({"link": {"$in": recent_links}}, {"link": 1})}
         print(f"  -> Feed has {len(recent_entries)} recent articles. {len(existing_links)} are already in DB.")
-        
+
         parsed_articles = []
         for entry in recent_entries:
             link = entry.get("link")
@@ -115,7 +139,6 @@ def parse_feed(source, bias_value, category, rss_url):
                 thumbnail_url = None
                 try:
                     headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'}
-                    # --- FIX: Added a 10-second timeout here as well ---
                     response = requests.get(link, headers=headers, timeout=10)
                     soup = BeautifulSoup(response.content, 'html.parser')
                     thumbnail_url = scrape_thumbnail(link, soup)
@@ -127,7 +150,7 @@ def parse_feed(source, bias_value, category, rss_url):
                     "source": source, "category": category, "bias": bias_value,
                     "fetched_at": datetime.now(timezone.utc)
                 })
-        
+
         if parsed_articles:
             print(f"--> SUCCESS: Scraped {len(parsed_articles)} new articles for {source} - {category}.")
         return parsed_articles
@@ -142,7 +165,7 @@ def fetch_all_articles():
         bias = source_data['bias']
         for category, url in source_data['feeds'].items():
             feed_tasks.append((source, bias, category, url))
-            
+
     articles = []
     with ThreadPoolExecutor(max_workers=10) as executor:
         futures = [executor.submit(parse_feed, *args) for args in feed_tasks]
@@ -157,7 +180,7 @@ def fetch_and_store_all_news():
         return
 
     print(f"Fetched {len(new_articles)} new articles. Now clustering...")
-    
+
     texts_to_encode = [f"{a['title']}. {a.get('summary', '')}" for a in new_articles]
     new_embeddings = CLUSTER_MODEL.encode(texts_to_encode, show_progress_bar=True)
 
@@ -214,15 +237,12 @@ def fetch_and_store_all_news():
         print(f"Preparing to write {len(operations)} articles to the database...")
         articles_collection.bulk_write(operations, ordered=False)
         print("Database write complete.")
-    
+
     if updated_story_ids:
         print(f"Found {len(updated_story_ids)} new or updated stories. Generating summaries...")
         generate_summaries_in_batch(list(updated_story_ids))
 
 def generate_summaries_in_batch(story_ids):
-    """
-    Generates summaries for a list of story_ids more efficiently.
-    """
     for story_id in story_ids:
         articles = list(articles_collection.find({"story_id": story_id}))
         if not articles: continue
@@ -233,19 +253,20 @@ def generate_summaries_in_batch(story_ids):
             if "left" in article.get('bias', ''): bias_groups["left"].append(text)
             elif "right" in article.get('bias', ''): bias_groups["right"].append(text)
             else: bias_groups["center"].append(text)
-        
-        texts_to_summarize = []
-        biases_to_process = []
-        for bias, texts in bias_groups.items():
-            if texts:
-                texts_to_summarize.append(" ".join(texts))
-                biases_to_process.append(bias)
+
+        texts_to_summarize = [" ".join(texts) for bias, texts in bias_groups.items() if texts]
+        biases_to_process = [bias for bias, texts in bias_groups.items() if texts]
 
         if not texts_to_summarize: continue
 
-        # --- BATCH SUMMARIZATION ---
-        generated_summaries = SUMMARIZER(texts_to_summarize, max_length=150, min_length=40, do_sample=False, truncation=True)
-        
+        # --- NEW: Improved, structured prompt for summarization ---
+        prompts = [
+            f"Summarize the following news text from a {bias} perspective. Focus on the key facts and present them as a bulleted list:"
+            f"\n\n{text}"
+            for bias, text in zip(biases_to_process, texts_to_summarize)
+        ]
+
+        generated_summaries = SUMMARIZER(prompts, max_length=150, min_length=40, do_sample=False, truncation=True)
         summaries = {biases_to_process[i]: s['summary_text'] for i, s in enumerate(generated_summaries)}
 
         comparison = generate_comparison_locally(summaries)
@@ -257,7 +278,7 @@ def generate_summaries_in_batch(story_ids):
         )
         print(f"  -> Saved summary for story_id: {story_id}")
 
-
+# --- MODIFIED: Use the new COMPARER model with a better prompt ---
 def generate_comparison_locally(summaries):
     prompt = "You are a neutral, fact-focused news analyst. Below are summaries of the same news event from multiple political perspectives. Compare them objectively, noting differences in focus, tone, and key facts or omissions. Present your analysis concisely and without expressing personal opinions or favoring any perspective. Structure your answer as: Focus differences – how each version frames the story. Tone differences – emotional or rhetorical style used. Factual differences – facts emphasized, downplayed, or missing.\n\n"
     if summaries.get('left'): prompt += f"Left Perspective Summary: {summaries['left']}\n\n"
@@ -265,13 +286,14 @@ def generate_comparison_locally(summaries):
     if summaries.get('right'): prompt += f"Right Perspective Summary: {summaries['right']}\n\n"
     prompt += "Comparative Analysis:"
     try:
-        if len(prompt.split()) < 50: return "Not enough distinct perspectives to generate a meaningful comparison."
-        comparison = SUMMARIZER(prompt, max_length=200, min_length=50, do_sample=False, truncation=True)
-        return comparison[0]['summary_text']
+        if len(summaries) < 2: return "Not enough different perspectives to generate a comparison."
+
+        # Use the text-generation model for this task
+        comparison = COMPARER(prompt, max_length=200, min_length=50, do_sample=False, truncation=True)
+        return comparison[0]['generated_text']
     except Exception as e:
         print(f"Error during local comparison generation: {e}")
         return "Could not generate bias comparison."
-
 
 # --- API Endpoints ---
 @app.route("/api/stories", methods=["GET"])
@@ -288,7 +310,25 @@ def get_stories():
             "categories": {"$addToSet": "$category"}, "thumbnail": {"$first": "$thumbnail"}
         }},
         {"$match": {"$expr": {"$gte": [{"$size": "$sources"}, 2]}}},
-        {"$sort": {"latest_published_date": -1}}
+        {"$addFields": {
+            "bias_diversity_score": {"$size": {"$setUnion": ["$sources.bias"]}},
+            "recency_score": {
+                "$divide": [
+                    {"$subtract": [datetime.now(timezone.utc), {"$dateFromString": {"dateString": "$latest_published_date", "onError": datetime.now(timezone.utc)}}]},
+                    3600000
+                ]
+            }
+        }},
+        {"$addFields": {
+            "importance_score": {
+                "$add": [
+                    {"$multiply": ["$article_count", 10]},
+                    {"$multiply": ["$bias_diversity_score", 20]},
+                    {"$divide": [100, {"$add": [1, "$recency_score"]}]}
+                ]
+            }
+        }},
+        {"$sort": {"importance_score": -1}}
     ]
     stories = list(articles_collection.aggregate(pipeline))
     for story in stories:
