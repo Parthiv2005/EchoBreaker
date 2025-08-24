@@ -42,7 +42,7 @@ services:
       MONGO_URI: mongodb://mongo:27017/
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/0
-    command: celery -A bias_aware_backend.app.tasks worker --loglevel=info --concurrency=1
+    command: celery -A bias_aware_backend.app.tasks worker --pool=solo --loglevel=info
     depends_on:
       - redis
       - mongo

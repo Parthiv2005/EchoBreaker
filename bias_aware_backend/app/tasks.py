@@ -1,8 +1,16 @@
 # bias_aware_backend/app/tasks.py
 
+# --- EDIT: Added multiprocessing fix for CUDA ---
+import multiprocessing
+# Set the start method to 'spawn' to be compatible with CUDA in forked processes
+# This must be done at the very top of the script
+if multiprocessing.get_start_method(allow_none=True) != 'spawn':
+    multiprocessing.set_start_method('spawn', force=True)
+
 import asyncio
 import aiohttp
 from celery import Celery
+from celery.signals import worker_process_init
 from pymongo import MongoClient, UpdateOne
 import feedparser
 from datetime import datetime, timezone, timedelta
@@ -36,29 +44,33 @@ stories_collection = db["stories"]
 redis_client = redis.Redis(host='redis', port=6379, db=0)
 
 
-# --- Models are loaded inside the tasks (lazy loading) ---
+# --- EDIT: Preload models when worker starts instead of lazy loading ---
 CLUSTER_MODEL = None
 SUMMARIZER = None
 
-def get_cluster_model():
-    """ Loads the clustering model if it hasn't been loaded yet. """
-    global CLUSTER_MODEL
-    if CLUSTER_MODEL is None:
-        from sentence_transformers import SentenceTransformer
-        print("Loading sentence-transformer model for clustering in worker...")
-        CLUSTER_MODEL = SentenceTransformer('all-MiniLM-L6-v2')
-        print("Clustering model loaded.")
-    return CLUSTER_MODEL
+@worker_process_init.connect
+def preload_models(**kwargs):
+    """
+    Signal handler to preload AI models when a Celery worker process starts.
+    This ensures models are loaded into memory once, upfront, for consistent performance.
+    """
+    global CLUSTER_MODEL, SUMMARIZER
+    from sentence_transformers import SentenceTransformer
+    from transformers import pipeline
 
-def get_summarizer_model():
-    """ Loads the summarization model if it hasn't been loaded yet. """
-    global SUMMARIZER
-    if SUMMARIZER is None:
-        from transformers import pipeline
-        print("Loading summarization model locally in worker...")
-        SUMMARIZER = pipeline("summarization", model="sshleifer/distilbart-cnn-12-6")
-        print("Summarization model loaded.")
-    return SUMMARIZER
+    print("Preloading AI models for worker process...")
+
+    # Load the clustering model
+    CLUSTER_MODEL = SentenceTransformer('all-MiniLM-L6-v2')
+    print("Clustering model loaded.")
+
+    # Load the summarization model, using GPU if available
+    device = 0 if torch.cuda.is_available() else -1
+    SUMMARIZER = pipeline("summarization", model="sshleifer/distilbart-cnn-12-6", device=device)
+    print("Summarization model loaded.")
+
+    print("--- Worker process ready with preloaded models ---")
+
 
 # --- Asynchronous Scraping Functions ---
 async def scrape_article_content(session, url):
@@ -68,50 +80,29 @@ async def scrape_article_content(session, url):
             response.raise_for_status()
             html = await response.text()
             soup = BeautifulSoup(html, 'html.parser')
-
             main_content = soup.find('article') or soup.find('main') or soup
             paragraphs = main_content.find_all('p')
             end_phrases = ['read more', 'about the author', 'for the latest news']
             content = [p.get_text() for p in paragraphs if not any(phrase in p.get_text().lower() for phrase in end_phrases)]
             full_text = ' '.join(content)
-
             thumbnail = scrape_thumbnail(url, soup)
-
             return full_text if len(full_text) > 200 else "", thumbnail
     except Exception as e:
-        # This error is expected for sites that block scraping
-        # print(f"    -> Could not scrape {url}: {e}")
         return "", None
 
-# --- EDIT: Improved Thumbnail Scraping Logic ---
 def scrape_thumbnail(url, soup):
-    """
-    Scrapes for the best possible thumbnail image.
-    1. Prioritizes social media meta tags (og:image, twitter:image) which are most reliable.
-    2. Falls back to searching for the first image within the main <article> or <main> tag.
-       This is much more accurate than grabbing the first image on the entire page (which is often a logo).
-    3. Returns None if no suitable image is found.
-    """
-    # 1. Prioritize social media meta tags
     og_image = soup.find('meta', property='og:image')
     if og_image and og_image.get('content'):
         return og_image['content']
-
     twitter_image = soup.find('meta', attrs={'name': 'twitter:image'})
     if twitter_image and twitter_image.get('content'):
         return twitter_image['content']
-
-    # 2. Fallback to searching within the main article content
     main_content = soup.find('article') or soup.find('main')
     if main_content:
         img = main_content.find('img')
         if img and img.get('src'):
-            # Construct absolute URL if the src is relative
             return urljoin(url, img['src'])
-
-    # 3. If no image is found in the main content, return None
     return None
-
 
 async def parse_feed_async(session, source, bias_value, category, rss_url):
     print(f"Fetching feed: {source} - {category}...")
@@ -120,26 +111,19 @@ async def parse_feed_async(session, source, bias_value, category, rss_url):
             feed_text = await response.text()
             feed = feedparser.parse(feed_text)
             if feed.bozo: return []
-
             start_of_yesterday = (datetime.now(timezone.utc) - timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
-
             recent_entries = [
                 entry for entry in feed.entries
                 if hasattr(entry, "published_parsed") and
                    entry.published_parsed and
                    datetime(*entry.published_parsed[:6], tzinfo=timezone.utc) >= start_of_yesterday
             ]
-
             if not recent_entries: return []
-
             recent_links = [entry.get("link") for entry in recent_entries if entry.get("link")]
             existing_links = {doc['link'] for doc in articles_collection.find({"link": {"$in": recent_links}}, {"link": 1})}
-
             articles_to_scrape = [entry for entry in recent_entries if entry.get("link") and entry.link not in existing_links]
-
             scraping_tasks = [scrape_article_content(session, entry.link) for entry in articles_to_scrape]
             scraped_results = await asyncio.gather(*scraping_tasks)
-
             parsed_articles = []
             for i, entry in enumerate(articles_to_scrape):
                 full_text, thumbnail = scraped_results[i]
@@ -149,7 +133,6 @@ async def parse_feed_async(session, source, bias_value, category, rss_url):
                     "source": source, "category": category, "bias": bias_value,
                     "fetched_at": datetime.now(timezone.utc)
                 })
-
             print(f"--> SUCCESS: Scraped {len(parsed_articles)} new articles for {source} - {category}.")
             return parsed_articles
     except Exception as e:
@@ -160,7 +143,6 @@ async def parse_feed_async(session, source, bias_value, category, rss_url):
 @celery.task
 def start_news_pipeline():
     print("--- Starting News Pipeline ---")
-
     async def main():
         async with aiohttp.ClientSession() as session:
             feed_tasks = [
@@ -170,37 +152,30 @@ def start_news_pipeline():
             ]
             list_of_article_lists = await asyncio.gather(*feed_tasks)
             return [article for sublist in list_of_article_lists for article in sublist]
-
     new_articles = asyncio.run(main())
-
     if not new_articles:
         print("--- Pipeline finished: No new articles found. ---")
         return
-
     process_and_cluster_articles.delay(new_articles)
 
 @celery.task
 def process_and_cluster_articles(new_articles):
     from sentence_transformers import util
-    model = get_cluster_model()
+    # --- EDIT: Directly use the preloaded model ---
+    model = CLUSTER_MODEL
     print(f"Clustering {len(new_articles)} new articles...")
-
     texts_to_encode = [f"{a['title']}. {a.get('summary', '')}" for a in new_articles]
     new_embeddings = model.encode(texts_to_encode, show_progress_bar=True)
-
     for i, article in enumerate(new_articles):
         article['title_embedding'] = new_embeddings[i]
-
     two_days_ago = datetime.now(timezone.utc) - timedelta(days=2)
     recent_articles_from_db = list(articles_collection.find(
         {"fetched_at": {"$gte": two_days_ago}, "title_embedding": {"$exists": True}},
         {"_id": 0, "story_id": 1, "title_embedding": 1}
     ))
-
     articles_to_write = []
     unmatched_articles = new_articles
     updated_story_ids = set()
-
     if recent_articles_from_db:
         db_story_ids = [a['story_id'] for a in recent_articles_from_db]
         db_embeddings = np.array([a['title_embedding'] for a in recent_articles_from_db], dtype=np.float32)
@@ -215,7 +190,6 @@ def process_and_cluster_articles(new_articles):
                 updated_story_ids.add(story_id)
             else:
                 unmatched_articles.append(article)
-
     if unmatched_articles:
         unmatched_embeddings = np.array([a['title_embedding'] for a in unmatched_articles])
         cosine_scores = util.cos_sim(unmatched_embeddings, unmatched_embeddings)
@@ -233,47 +207,92 @@ def process_and_cluster_articles(new_articles):
                         story_id_map[j] = new_story_id
             articles_to_write.append(article)
             updated_story_ids.add(story_id)
-
     if articles_to_write:
         operations = [UpdateOne({"link": a["link"]}, {"$set": {**a, 'title_embedding': a['title_embedding'].tolist()}}, upsert=True) for a in articles_to_write]
         articles_collection.bulk_write(operations, ordered=False)
         print(f"Database write complete for {len(operations)} articles.")
 
     if updated_story_ids:
-        for story_id in updated_story_ids:
-            generate_story_summary.delay(str(story_id))
+        story_ids_str_list = [str(sid) for sid in updated_story_ids]
+        generate_story_summary.delay(story_ids_str_list)
 
 @celery.task
-def generate_story_summary(story_id_str):
-    story_id = ObjectId(story_id_str)
-    summarizer = get_summarizer_model()
-    print(f"Generating summary for story_id: {story_id}")
-    articles = list(articles_collection.find({"story_id": story_id}))
-    if not articles: return
+def generate_story_summary(story_id_strs):
+    # --- EDIT: Directly use the preloaded model ---
+    summarizer = SUMMARIZER
+    print(f"Generating summaries for a batch of {len(story_id_strs)} stories...")
 
-    bias_groups = {"left": [], "center": [], "right": []}
-    for article in articles:
-        text = article.get('full_text') if len(article.get('full_text', '')) > 100 else article.get('summary', '')
-        if "left" in article.get('bias', ''): bias_groups["left"].append(text)
-        elif "right" in article.get('bias', ''): bias_groups["right"].append(text)
-        else: bias_groups["center"].append(text)
+    all_texts_to_summarize = []
+    story_map = []
+    comparison_map = {}
 
-    texts_to_summarize = [" ".join(texts) for bias, texts in bias_groups.items() if texts]
-    biases_to_process = [bias for bias, texts in bias_groups.items() if texts]
+    for story_id_str in story_id_strs:
+        story_id = ObjectId(story_id_str)
+        articles = list(articles_collection.find({"story_id": story_id}))
+        if not articles:
+            continue
 
-    if not texts_to_summarize: return
+        comparison_map[story_id] = {}
+        bias_groups = {"left": [], "center": [], "right": []}
+        for article in articles:
+            text = article.get('full_text') or article.get('summary', '')
+            if "left" in article.get('bias', ''): bias_groups["left"].append(text)
+            elif "right" in article.get('bias', ''): bias_groups["right"].append(text)
+            else: bias_groups["center"].append(text)
 
-    generated_summaries = summarizer(texts_to_summarize, max_length=150, min_length=40, do_sample=False, truncation=True)
-    summaries = {biases_to_process[i]: s['summary_text'] for i, s in enumerate(generated_summaries)}
+        for bias, texts in bias_groups.items():
+            if texts:
+                all_texts_to_summarize.append(" ".join(texts))
+                story_map.append({'story_id': story_id, 'bias': bias})
 
-    comparison = "AI comparison would go here."
+    if not all_texts_to_summarize:
+        print("No text found to summarize in this batch.")
+        return
 
-    stories_collection.update_one(
-        {"_id": story_id},
-        {"$set": {"summaries": summaries, "comparison": comparison, "last_updated": datetime.now(timezone.utc)}},
-        upsert=True
-    )
-    print(f"  -> Saved summary for story_id: {story_id}")
+    print(f"Summarizing {len(all_texts_to_summarize)} text blocks...")
+    generated_summaries = summarizer(all_texts_to_summarize, max_length=150, min_length=40, do_sample=False, truncation=True)
 
-    redis_client.publish('story_updates', story_id_str)
-    print(f"  -> Published update for story_id: {story_id_str}")
+    bulk_updates = {}
+    for i, result in enumerate(generated_summaries):
+        story_info = story_map[i]
+        story_id = story_info['story_id']
+        bias = story_info['bias']
+        summary_text = result['summary_text']
+
+        if story_id not in bulk_updates:
+            bulk_updates[story_id] = {'summaries': {}}
+
+        bulk_updates[story_id]['summaries'][bias] = summary_text
+        comparison_map[story_id][bias] = summary_text
+
+    comparison_texts = []
+    comparison_story_ids = []
+    for story_id, summaries in comparison_map.items():
+        if len(summaries) > 1:
+            prompt = "Compare and contrast the following summaries from different political perspectives:\n\n"
+            for bias, summary in summaries.items():
+                prompt += f"--- {bias.upper()} PERSPECTIVE ---\n{summary}\n\n"
+            comparison_texts.append(prompt)
+            comparison_story_ids.append(story_id)
+
+    if comparison_texts:
+        print(f"Generating {len(comparison_texts)} bias comparisons...")
+        comparison_results = summarizer(comparison_texts, max_length=200, min_length=50, do_sample=False, truncation=True)
+        for i, result in enumerate(comparison_results):
+            story_id = comparison_story_ids[i]
+            bulk_updates[story_id]['comparison'] = result['summary_text']
+
+    for story_id, data in bulk_updates.items():
+        stories_collection.update_one(
+            {"_id": story_id},
+            {"$set": {
+                "summaries": data.get('summaries', {}),
+                "comparison": data.get('comparison', "Not enough perspectives to generate a comparison."),
+                "last_updated": datetime.now(timezone.utc)
+            }},
+            upsert=True
+        )
+        story_id_str = str(story_id)
+        print(f"  -> Saved summary for story_id: {story_id_str}")
+        redis_client.publish('story_updates', story_id_str)
+        print(f"  -> Published update for story_id: {story_id_str}")
