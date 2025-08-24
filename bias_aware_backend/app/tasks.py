@@ -183,7 +183,7 @@ def process_and_cluster_articles(new_articles):
         unmatched_articles = []
         for i, article in enumerate(new_articles):
             best_match_index = cosine_scores[i].argmax()
-            if cosine_scores[i][best_match_index] > 0.85:
+            if cosine_scores[i][best_match_index] > 0.75:
                 story_id = db_story_ids[best_match_index]
                 article['story_id'] = story_id
                 articles_to_write.append(article)
