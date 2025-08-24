@@ -1,34 +1,34 @@
-# Use an official Python runtime as a parent image
-ARG HTTP_PROXY
-ARG HTTPS_PROXY
-ARG NO_PROXY
+# Use the official Python image
 FROM python:3.12-slim
-ENV http_proxy=$HTTP_PROXY
-ENV https_proxy=$HTTPS_PROXY
-ENV no_proxy=$NO_PROXY
-
-
 
 # Set the working directory in the container
 WORKDIR /app
 
+# --- EDIT: Add proxy settings for the build process ---
+# These ARGs are passed from docker-compose.yml
+ARG HTTP_PROXY
+ARG HTTPS_PROXY
+ARG NO_PROXY
 
-# Install system dependencies that might be needed by Python packages
+# Set environment variables for the proxy
+ENV HTTP_PROXY=$HTTP_PROXY
+ENV HTTPS_PROXY=$HTTPS_PROXY
+ENV NO_PROXY=$NO_PROXY
+
+# Install build-essential for compiling dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy the requirements file into the container
+# Copy and install Python dependencies
 COPY requirements.txt .
-
-# Install any needed packages specified in requirements.txt
-# We use --no-cache-dir to keep the image size small
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy the rest of the backend application code into the container
+# --- EDIT: Copy and run the model download script ---
+COPY download_models.py .
+RUN python download_models.py
+
+# Copy the application code into the container
 COPY ./bias_aware_backend /app/bias_aware_backend
 
-# Make port 5000 available to the world outside this container
-EXPOSE 5000
-
-# The command to run when the container starts will be defined in docker-compose.yml
+# The command to run the application will be provided by docker-compose

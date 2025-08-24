@@ -270,7 +270,7 @@ NEWS_FEEDS = {
         }
     },
     "ifp_news": {
-        "bias": "state-run", # Iranian state-affiliated media
+        "bias": "right", # Iranian state-affiliated media
         "feeds": {
             'main': 'https://ifpnews.com/feed/'
         }
@@ -330,7 +330,7 @@ NEWS_FEEDS = {
         }
     },
     "nationalheraldindia": {
-        "bias": "unknown (manual input needed)",
+        "bias": "right",
         "feeds": {
             "https_www_nationalheraldindia_com_stories": "https://www.nationalheraldindia.com/stories.rss",
             "https_www_nationalheraldindia_com_stories_section_india": "https://www.nationalheraldindia.com/stories.rss?section=india",
@@ -388,7 +388,7 @@ NEWS_FEEDS = {
         }
     },
     "firstpost": {
-        "bias": "unknown (manual input needed)",
+        "bias": "center-left",
         "feeds": {
             "health": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/health.xml",
             "india": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/india.xml",
@@ -409,7 +409,7 @@ NEWS_FEEDS = {
         }
     },
     "onmanorama": {
-        "bias": "unknown (manual input needed)",
+        "bias": "center-left",
         "feeds": {
             "kerala": "https://www.onmanorama.com/kerala.feeds.onmrss.xml",
             "india": "https://www.onmanorama.com/news/india.feeds.onmrss.xml",
@@ -419,7 +419,7 @@ NEWS_FEEDS = {
         }
     },
     "etnownews" : {
-    "bias": "unknown",  # manual input needed
+    "bias": "center-right",  # manual input needed
     "feeds": {
         "latest": "https://www.etnownews.com/feeds/gns-etn-latest.xml",
         "news": "https://www.etnownews.com/feeds/gns-etn-news.xml",

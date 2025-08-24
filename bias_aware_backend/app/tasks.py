@@ -1,9 +1,8 @@
 # bias_aware_backend/app/tasks.py
 
-# --- EDIT: Added multiprocessing fix for CUDA ---
+# --- Set multiprocessing start method for CUDA compatibility ---
+# This must be at the very top of the script
 import multiprocessing
-# Set the start method to 'spawn' to be compatible with CUDA in forked processes
-# This must be done at the very top of the script
 if multiprocessing.get_start_method(allow_none=True) != 'spawn':
     multiprocessing.set_start_method('spawn', force=True)
 
@@ -22,12 +21,6 @@ import os
 import redis
 import torch
 
-# --- GPU CHECK ---
-if torch.cuda.is_available():
-    print("GPU is available and will be used!")
-else:
-    print("GPU not found, falling back to CPU.")
-
 from bias_aware_backend.app.feeds_config import NEWS_FEEDS
 
 # --- Celery Configuration ---
@@ -35,7 +28,7 @@ CELERY_BROKER_URL = os.getenv('CELERY_BROKER_URL', 'redis://redis:6379/0')
 CELERY_RESULT_BACKEND = os.getenv('CELERY_RESULT_BACKEND', 'redis://redis:6379/0')
 celery = Celery('tasks', broker=CELERY_BROKER_URL, backend=CELERY_RESULT_BACKEND)
 
-# --- Database & Redis Setup (inside the worker) ---
+# --- Database & Redis Setup ---
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://mongo:27017/")
 client = MongoClient(MONGO_URI)
 db = client["bias_aware_news"]
@@ -43,31 +36,31 @@ articles_collection = db["articles"]
 stories_collection = db["stories"]
 redis_client = redis.Redis(host='redis', port=6379, db=0)
 
-
-# --- EDIT: Preload models when worker starts instead of lazy loading ---
+# --- Global variables for preloaded models ---
 CLUSTER_MODEL = None
 SUMMARIZER = None
 
 @worker_process_init.connect
 def preload_models(**kwargs):
     """
-    Signal handler to preload AI models when a Celery worker process starts.
-    This ensures models are loaded into memory once, upfront, for consistent performance.
+    Signal handler to preload AI models from the local cache when a
+    Celery worker process starts. This is the "baked-in" approach.
     """
     global CLUSTER_MODEL, SUMMARIZER
     from sentence_transformers import SentenceTransformer
     from transformers import pipeline
 
-    print("Preloading AI models for worker process...")
+    cache_dir = "/app/models"
+    print("Preloading AI models from local cache...")
 
-    # Load the clustering model
-    CLUSTER_MODEL = SentenceTransformer('all-MiniLM-L6-v2')
-    print("Clustering model loaded.")
+    print(f"--> [1/2] Loading clustering model from {cache_dir}...")
+    CLUSTER_MODEL = SentenceTransformer('all-MiniLM-L6-v2', cache_folder=cache_dir)
+    print("--> [1/2] Clustering model loaded.")
 
-    # Load the summarization model, using GPU if available
+    print(f"--> [2/2] Loading summarization model from {cache_dir}...")
     device = 0 if torch.cuda.is_available() else -1
-    SUMMARIZER = pipeline("summarization", model="sshleifer/distilbart-cnn-12-6", device=device)
-    print("Summarization model loaded.")
+    SUMMARIZER = pipeline("summarization", model="sshleifer/distilbart-cnn-12-6", model_kwargs={"cache_dir": cache_dir}, device=device)
+    print("--> [2/2] Summarization model loaded.")
 
     print("--- Worker process ready with preloaded models ---")
 
@@ -161,7 +154,6 @@ def start_news_pipeline():
 @celery.task
 def process_and_cluster_articles(new_articles):
     from sentence_transformers import util
-    # --- EDIT: Directly use the preloaded model ---
     model = CLUSTER_MODEL
     print(f"Clustering {len(new_articles)} new articles...")
     texts_to_encode = [f"{a['title']}. {a.get('summary', '')}" for a in new_articles]
@@ -218,7 +210,6 @@ def process_and_cluster_articles(new_articles):
 
 @celery.task
 def generate_story_summary(story_id_strs):
-    # --- EDIT: Directly use the preloaded model ---
     summarizer = SUMMARIZER
     print(f"Generating summaries for a batch of {len(story_id_strs)} stories...")
 
