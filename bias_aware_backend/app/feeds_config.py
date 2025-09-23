@@ -4,6 +4,8 @@ NEWS_FEEDS = {
     "ndtv": {
         "bias": "center-right",
         "feeds": {
+            #
+            'google_news': 'https://www.ndtv.com/sitemap/google-news-sitemap',
             'top_stories': 'https://feeds.feedburner.com/ndtvnews-top-stories',
             'latest_stories': 'https://feeds.feedburner.com/ndtvnews-latest',
             'trending': 'https://feeds.feedburner.com/ndtvnews-trending-news',
@@ -22,7 +24,7 @@ NEWS_FEEDS = {
             'people': 'https://feeds.feedburner.com/ndtvnews-people',
             'cities': 'https://feeds.feedburner.com/ndtvnews-cities-news',
             'indians_abroad': 'https://feeds.feedburner.com/ndtvnews-indians-abroad',
-            'hindi': 'https://feeds.feedburner.com/ndtvkhabar-latest'
+            #'hindi': 'https://feeds.feedburner.com/ndtvkhabar-latest'
         }
     },
     "thehindu": {
@@ -44,6 +46,7 @@ NEWS_FEEDS = {
     "toi": {
         "bias": "center-right",
         "feeds": {
+            #'sitemap': 'https://timesofindia.indiatimes.com/staticsitemap/toi/news/sitemap-today.xml',
             'top_stories': 'https://timesofindia.indiatimes.com/rssfeedstopstories.cms',
             'latest_stories': 'https://timesofindia.indiatimes.com/rssfeedmostrecent.cms',
             'trending': 'https://timesofindia.indiatimes.com/rssfeedmostrecent.cms',
@@ -62,6 +65,7 @@ NEWS_FEEDS = {
     "indianexpress": {
         "bias": "center",
         "feeds": {
+            #'sitemap': 'https://indianexpress.com/news-sitemap.xml',
             'top_stories': 'https://indianexpress.com/section/express-exclusive/feed/',
             'latest_stories': 'https://indianexpress.com/section/news-today/feed/',
             'trending': 'https://indianexpress.com/section/trending/feed/',
@@ -80,6 +84,7 @@ NEWS_FEEDS = {
     "zeebharat": {
         "bias": "center-right",
         "feeds": {
+            #'sitemap': 'https://zeenews.india.com/sitemap.xml',
             'nation': 'https://zeenews.india.com/rss/india-national-news.xml',
             'world': 'https://zeenews.india.com/rss/world-news.xml',
             'states': 'https://zeenews.india.com/rss/india-news.xml',
@@ -332,58 +337,58 @@ NEWS_FEEDS = {
     "nationalheraldindia": {
         "bias": "right",
         "feeds": {
-            "https_www_nationalheraldindia_com_stories": "https://www.nationalheraldindia.com/stories.rss",
-            "https_www_nationalheraldindia_com_stories_section_india": "https://www.nationalheraldindia.com/stories.rss?section=india",
-            "https_www_nationalheraldindia_com_stories_section_opinion": "https://www.nationalheraldindia.com/stories.rss?section=opinion",
-            "https_www_nationalheraldindia_com_stories_section_politics": "https://www.nationalheraldindia.com/stories.rss?section=politics",
-            "https_www_nationalheraldindia_com_stories_section_national": "https://www.nationalheraldindia.com/stories.rss?section=national",
-            "https_www_nationalheraldindia_com_stories_section_international": "https://www.nationalheraldindia.com/stories.rss?section=international",
-            "https_www_nationalheraldindia_com_stories_section_entertainment": "https://www.nationalheraldindia.com/stories.rss?section=entertainment",
-            "https_www_nationalheraldindia_com_stories_section_images": "https://www.nationalheraldindia.com/stories.rss?section=images",
-            "https_www_nationalheraldindia_com_stories_section": "https://www.nationalheraldindia.com/stories.rss?section=news",
-            "https_www_nationalheraldindia_com_stories_section_cafe": "https://www.nationalheraldindia.com/stories.rss?section=cafe",
-            "https_www_nationalheraldindia_com_stories_section_people": "https://www.nationalheraldindia.com/stories.rss?section=people",
-            "https_www_nationalheraldindia_com_stories_section_book_extract": "https://www.nationalheraldindia.com/stories.rss?section=book-extract",
+            "stories": "https://www.nationalheraldindia.com/stories.rss",
+            "india": "https://www.nationalheraldindia.com/stories.rss?section=india",
+            "opinion": "https://www.nationalheraldindia.com/stories.rss?section=opinion",
+            "politics": "https://www.nationalheraldindia.com/stories.rss?section=politics",
+            "national": "https://www.nationalheraldindia.com/stories.rss?section=national",
+            "international": "https://www.nationalheraldindia.com/stories.rss?section=international",
+            "entertainment": "https://www.nationalheraldindia.com/stories.rss?section=entertainment",
+            "images": "https://www.nationalheraldindia.com/stories.rss?section=images",
+            "section": "https://www.nationalheraldindia.com/stories.rss?section=news",
+            "cafe": "https://www.nationalheraldindia.com/stories.rss?section=cafe",
+            "people": "https://www.nationalheraldindia.com/stories.rss?section=people",
+            "book_extract": "https://www.nationalheraldindia.com/stories.rss?section=book-extract",
             "https_www_nationalheraldindia_com_stories_section_films": "https://www.nationalheraldindia.com/stories.rss?section=films",
-            "https_www_nationalheraldindia_com_stories_section_reviews_recommendations": "https://www.nationalheraldindia.com/stories.rss?section=reviews-recommendations",
-            "https_www_nationalheraldindia_com_stories_section_corruption": "https://www.nationalheraldindia.com/stories.rss?section=corruption",
-            "https_www_nationalheraldindia_com_stories_section_environment": "https://www.nationalheraldindia.com/stories.rss?section=environment",
-            "https_www_nationalheraldindia_com_stories_section_art": "https://www.nationalheraldindia.com/stories.rss?section=art",
-            "https_www_nationalheraldindia_com_stories_section_editorial": "https://www.nationalheraldindia.com/stories.rss?section=editorial",
-            "https_www_nationalheraldindia_com_stories_section_flick_past": "https://www.nationalheraldindia.com/stories.rss?section=flick-past",
-            "https_www_nationalheraldindia_com_stories_section_regional": "https://www.nationalheraldindia.com/stories.rss?section=regional",
-            "https_www_nationalheraldindia_com_stories_section_videos": "https://www.nationalheraldindia.com/stories.rss?section=videos",
-            "https_www_nationalheraldindia_com_stories_section_economy": "https://www.nationalheraldindia.com/stories.rss?section=economy",
-            "https_www_nationalheraldindia_com_section_eye_on": "https://www.nationalheraldindia.com/section/eye-on-rss",
-            "https_www_nationalheraldindia_com_stories_section_eye_on": "https://www.nationalheraldindia.com/stories.rss?section=eye-on-rss",
-            "https_www_nationalheraldindia_com_stories_section_crime": "https://www.nationalheraldindia.com/stories.rss?section=crime",
-            "https_www_nationalheraldindia_com_stories_section_investigation": "https://www.nationalheraldindia.com/stories.rss?section=investigation",
-            "https_www_nationalheraldindia_com_stories_section_sports": "https://www.nationalheraldindia.com/stories.rss?section=sports",
-            "https_www_nationalheraldindia_com_stories_section_science_tech": "https://www.nationalheraldindia.com/stories.rss?section=science-tech",
-            "https_www_nationalheraldindia_com_stories_section_interview": "https://www.nationalheraldindia.com/stories.rss?section=interview",
-            "https_www_nationalheraldindia_com_stories_section_ear_to_the_ground": "https://www.nationalheraldindia.com/stories.rss?section=ear-to-the-ground",
-            "https_www_nationalheraldindia_com_stories_section_young_india": "https://www.nationalheraldindia.com/stories.rss?section=young-india",
-            "https_www_nationalheraldindia_com_stories_section_voices": "https://www.nationalheraldindia.com/stories.rss?section=voices",
-            "https_www_nationalheraldindia_com_stories_section_dissent": "https://www.nationalheraldindia.com/stories.rss?section=dissent",
-            "https_www_nationalheraldindia_com_stories_section_archives": "https://www.nationalheraldindia.com/stories.rss?section=archives",
-            "https_www_nationalheraldindia_com_stories_section_campus": "https://www.nationalheraldindia.com/stories.rss?section=campus",
-            "https_www_nationalheraldindia_com_stories_section_education": "https://www.nationalheraldindia.com/stories.rss?section=education",
-            "https_www_nationalheraldindia_com_stories_section_inclusion": "https://www.nationalheraldindia.com/stories.rss?section=inclusion",
-            "https_www_nationalheraldindia_com_stories_section_gender": "https://www.nationalheraldindia.com/stories.rss?section=gender",
-            "https_www_nationalheraldindia_com_stories_section_minorities": "https://www.nationalheraldindia.com/stories.rss?section=minorities",
-            "https_www_nationalheraldindia_com_stories_section_demonetisation": "https://www.nationalheraldindia.com/stories.rss?section=demonetisation",
-            "https_www_nationalheraldindia_com_stories_section_democracy": "https://www.nationalheraldindia.com/stories.rss?section=democracy",
-            "https_www_nationalheraldindia_com_stories_section_institution": "https://www.nationalheraldindia.com/stories.rss?section=institution",
-            "https_www_nationalheraldindia_com_stories_section_governance": "https://www.nationalheraldindia.com/stories.rss?section=governance",
-            "https_www_nationalheraldindia_com_stories_section_social_watch": "https://www.nationalheraldindia.com/stories.rss?section=social-watch",
-            "https_www_nationalheraldindia_com_stories_section_facebook": "https://www.nationalheraldindia.com/stories.rss?section=facebook",
-            "https_www_nationalheraldindia_com_stories_section_media": "https://www.nationalheraldindia.com/stories.rss?section=media",
-            "https_www_nationalheraldindia_com_stories_section_twitter": "https://www.nationalheraldindia.com/stories.rss?section=twitter",
-            "https_www_nationalheraldindia_com_stories_section_music": "https://www.nationalheraldindia.com/stories.rss?section=music",
-            "https_www_nationalheraldindia_com_stories_section_corporate": "https://www.nationalheraldindia.com/stories.rss?section=corporate",
-            "https_www_nationalheraldindia_com_stories_section_obituary": "https://www.nationalheraldindia.com/stories.rss?section=obituary",
-            "https_www_nationalheraldindia_com_stories_section_culture": "https://www.nationalheraldindia.com/stories.rss?section=culture",
-            "https_www_nationalheraldindia_com_stories_section_lok_sabha_elections_2019": "https://www.nationalheraldindia.com/stories.rss?section=lok-sabha-elections-2019",
+            "recommendations": "https://www.nationalheraldindia.com/stories.rss?section=reviews-recommendations",
+            "corruption": "https://www.nationalheraldindia.com/stories.rss?section=corruption",
+            "environment": "https://www.nationalheraldindia.com/stories.rss?section=environment",
+            "art": "https://www.nationalheraldindia.com/stories.rss?section=art",
+            "editorial": "https://www.nationalheraldindia.com/stories.rss?section=editorial",
+            "flick_past": "https://www.nationalheraldindia.com/stories.rss?section=flick-past",
+            "regional": "https://www.nationalheraldindia.com/stories.rss?section=regional",
+            "videos": "https://www.nationalheraldindia.com/stories.rss?section=videos",
+            "economy": "https://www.nationalheraldindia.com/stories.rss?section=economy",
+            "eye_on": "https://www.nationalheraldindia.com/section/eye-on-rss",
+            "eye_on1": "https://www.nationalheraldindia.com/stories.rss?section=eye-on-rss",
+            "crime": "https://www.nationalheraldindia.com/stories.rss?section=crime",
+            "investigation": "https://www.nationalheraldindia.com/stories.rss?section=investigation",
+            "sports": "https://www.nationalheraldindia.com/stories.rss?section=sports",
+            "science_tech": "https://www.nationalheraldindia.com/stories.rss?section=science-tech",
+            "interview": "https://www.nationalheraldindia.com/stories.rss?section=interview",
+            "ear_to_the_ground": "https://www.nationalheraldindia.com/stories.rss?section=ear-to-the-ground",
+            "young_india": "https://www.nationalheraldindia.com/stories.rss?section=young-india",
+            "voices": "https://www.nationalheraldindia.com/stories.rss?section=voices",
+            "dissent": "https://www.nationalheraldindia.com/stories.rss?section=dissent",
+            "archives": "https://www.nationalheraldindia.com/stories.rss?section=archives",
+            "campus": "https://www.nationalheraldindia.com/stories.rss?section=campus",
+            "education": "https://www.nationalheraldindia.com/stories.rss?section=education",
+            "inclusion": "https://www.nationalheraldindia.com/stories.rss?section=inclusion",
+            "gender": "https://www.nationalheraldindia.com/stories.rss?section=gender",
+            "minorities": "https://www.nationalheraldindia.com/stories.rss?section=minorities",
+            "demonetisation": "https://www.nationalheraldindia.com/stories.rss?section=demonetisation",
+            "democracy": "https://www.nationalheraldindia.com/stories.rss?section=democracy",
+            "institution": "https://www.nationalheraldindia.com/stories.rss?section=institution",
+            "governance": "https://www.nationalheraldindia.com/stories.rss?section=governance",
+            "social_watch": "https://www.nationalheraldindia.com/stories.rss?section=social-watch",
+            "facebook": "https://www.nationalheraldindia.com/stories.rss?section=facebook",
+            "media": "https://www.nationalheraldindia.com/stories.rss?section=media",
+            "twitter": "https://www.nationalheraldindia.com/stories.rss?section=twitter",
+            "music": "https://www.nationalheraldindia.com/stories.rss?section=music",
+            "corporate": "https://www.nationalheraldindia.com/stories.rss?section=corporate",
+            "obituary": "https://www.nationalheraldindia.com/stories.rss?section=obituary",
+            "culture": "https://www.nationalheraldindia.com/stories.rss?section=culture",
+            "elections_2019": "https://www.nationalheraldindia.com/stories.rss?section=lok-sabha-elections-2019",
             "section_feeds": "https://www.nationalheraldindia.com/section-rss"
         }
     },
@@ -419,33 +424,127 @@ NEWS_FEEDS = {
         }
     },
     "etnownews" : {
-    "bias": "center-right",  # manual input needed
-    "feeds": {
-        "latest": "https://www.etnownews.com/feeds/gns-etn-latest.xml",
-        "news": "https://www.etnownews.com/feeds/gns-etn-news.xml",
-        "markets": "https://www.etnownews.com/feeds/gns-etn-markets.xml",
-        "companies": "https://www.etnownews.com/feeds/gns-etn-companies.xml",
-        "personal_finance": "https://www.etnownews.com/feeds/gns-etn-personal-finance.xml",
-        "mutual_funds": "https://www.etnownews.com/feeds/gns-etn-mutual-funds.xml",
-        "cryptocurrency": "https://www.etnownews.com/feeds/gns-etn-cryptocurrency.xml",
-        "videos": "https://www.etnownews.com/feeds/gns-etn-videos.xml",
-        "exams_results": "https://www.etnownews.com/feeds/gns-etn-exams-results.xml",
-        "infrastructure": "https://www.etnownews.com/feeds/gns-etn-infrastructure.xml",
-        "et_now_luxe": "https://www.etnownews.com/feeds/gns-etn-et-now-luxe.xml",
-        "technology": "https://www.etnownews.com/feeds/gns-etn-technology.xml",
-        "entertainment": "https://www.etnownews.com/feeds/gns-etn-entertainment.xml",
-        "success_stories": "https://www.etnownews.com/feeds/gns-etn-success-stories.xml",
-        "economy": "https://www.etnownews.com/feeds/gns-etn-economy.xml",
-        "auto": "https://www.etnownews.com/feeds/gns-etn-auto.xml",
-        "real_estate": "https://www.etnownews.com/feeds/gns-etn-real-estate.xml",
-        "jobs": "https://www.etnownews.com/feeds/gns-etn-jobs.xml",
-        "income_tax": "https://www.etnownews.com/feeds/gns-etn-income-tax.xml",
-        "elections": "https://www.etnownews.com/feeds/gns-etn-elections.xml",
-        "budget": "https://www.etnownews.com/feeds/gns-etn-budget.xml",
-        "sports": "https://www.etnownews.com/feeds/gns-etn-sports.xml",
-        "general": "https://www.etnownews.com/info/rssfeed"
-    }
-}
+        "bias": "center-right",  # manual input needed
+        "feeds": {
+            "latest": "https://www.etnownews.com/feeds/gns-etn-latest.xml",
+            "news": "https://www.etnownews.com/feeds/gns-etn-news.xml",
+            "markets": "https://www.etnownews.com/feeds/gns-etn-markets.xml",
+            "companies": "https://www.etnownews.com/feeds/gns-etn-companies.xml",
+            "personal_finance": "https://www.etnownews.com/feeds/gns-etn-personal-finance.xml",
+            "mutual_funds": "https://www.etnownews.com/feeds/gns-etn-mutual-funds.xml",
+            "cryptocurrency": "https://www.etnownews.com/feeds/gns-etn-cryptocurrency.xml",
+            "videos": "https://www.etnownews.com/feeds/gns-etn-videos.xml",
+            "exams_results": "https://www.etnownews.com/feeds/gns-etn-exams-results.xml",
+            "infrastructure": "https://www.etnownews.com/feeds/gns-etn-infrastructure.xml",
+            "et_now_luxe": "https://www.etnownews.com/feeds/gns-etn-et-now-luxe.xml",
+            "technology": "https://www.etnownews.com/feeds/gns-etn-technology.xml",
+            "entertainment": "https://www.etnownews.com/feeds/gns-etn-entertainment.xml",
+            "success_stories": "https://www.etnownews.com/feeds/gns-etn-success-stories.xml",
+            "economy": "https://www.etnownews.com/feeds/gns-etn-economy.xml",
+            "auto": "https://www.etnownews.com/feeds/gns-etn-auto.xml",
+            "real_estate": "https://www.etnownews.com/feeds/gns-etn-real-estate.xml",
+            "jobs": "https://www.etnownews.com/feeds/gns-etn-jobs.xml",
+            "income_tax": "https://www.etnownews.com/feeds/gns-etn-income-tax.xml",
+            "elections": "https://www.etnownews.com/feeds/gns-etn-elections.xml",
+            "budget": "https://www.etnownews.com/feeds/gns-etn-budget.xml",
+            "sports": "https://www.etnownews.com/feeds/gns-etn-sports.xml",
+            "general": "https://www.etnownews.com/info/rssfeed"
+        }
+    },
+    "oneindia": {
+        "bias": "center-left",
+        "feeds": {
+            "oneindia": "https://www.oneindia.com/rss/feeds/oneindia-fb.xml",
+            "india": "https://www.oneindia.com/rss/feeds/news-india-fb.xml",
+            "international": "https://www.oneindia.com/rss/feeds/news-international-fb.xml",
+            "sports": "https://www.oneindia.com/rss/feeds/news-sports-fb.xml",
+            "features": "https://www.oneindia.com/rss/feeds/feature-fb.xml"
+        }
+    },
+    "ibtimes": {
+        "bias": "center-left",
+        "feeds": {
+            "all": "https://www.ibtimes.co.in/rss/feed",
+            "world": "https://www.ibtimes.co.in/rss/world",
+            "business": "https://www.ibtimes.co.in/rss/business",
+            "technology": "https://www.ibtimes.co.in/rss/technology",
+            "national": "https://www.ibtimes.co.in/rss/national",
+            "india":"https://www.ibtimes.co.in/rss/in",
+            "companies":"https://www.ibtimes.co.in/rss/companies",
+            "sports":"https://www.ibtimes.co.in/rss/sports",
+            "economy":"https://www.ibtimes.co.in/rss/economy",
+            "science": "https://www.ibtimes.co.in/rss/science",
+            "entertainment": "https://www.ibtimes.co.in/rss/entertainment",
+            "photos": "https://www.ibtimes.co.in/rss/photos"
+        }
+    },
+    "thebetterindia": {
+        "bias": "center",
+        "feeds": {
+            "all": "https://feeds.feedburner.com/TheBetterIndia"
+        }
+    },
+    "livemint": {
+        "bias": "center",
+        "feeds": {
+            "home": "https://www.livemint.com/rss/homepage",
+            "latest": "https://www.livemint.com/rss/LatestNews",
+            "lounge": "https://www.livemint.com/rss/lounge",
+            "companies": "https://www.livemint.com/rss/companies",
+            "opinion": "https://www.livemint.com/rss/opinion",
+            "money": "https://www.livemint.com/rss/money",
+            "politics": "https://www.livemint.com/rss/politics",
+            "science": "https://www.livemint.com/rss/science",
+            "industry": "https://www.livemint.com/rss/industry",
+            "education": "https://www.livemint.com/rss/education",
+            "sports": "https://www.livemint.com/rss/sports",
+            "technology": "https://www.livemint.com/rss/technology",
+            "news": "https://www.livemint.com/rss/news",
+            "markets": "https://www.livemint.com/rss/markets",
+            "ai": "https://www.livemint.com/rss/AI",
+            "insurance": "https://www.livemint.com/rss/insurance",
+            "budget": "https://www.livemint.com/rss/budget",
+            "elections": "https://www.livemint.com/rss/elections",
+            "videos": "https://www.livemint.com/rss/videos"
+        }
+    },
+        "theweek": {
+            "bias": "left",
+            "feeds": {
+                "india": "https://www.theweek.in/news/india.rss.xml",
+                "world": "https://www.theweek.in/news/world.rss.xml",
+                "sports": "https://www.theweek.in/news/sports.rss.xml",
+                "entertainment": "https://www.theweek.in/news/entertainment.rss.xml",
+                "business": "https://www.theweek.in/news/biz-tech.rss.xml",
+                "sci-tech": "https://www.theweek.in/news/sci-tech.rss.xml",
+                "defence": "https://www.theweek.in/news/defence.rss.xml",
+                "tourism": "https://www.theweek.in/news/tourism.rss.xml",
+                "middle-east": "https://www.theweek.in/news/middle-east.rss.xml",
+                "maritime": "https://www.theweek.in/news/maritime.rss.xml",
+                "movies": "https://www.theweek.in/review/movies.rss.xml",
+                "books": "https://www.theweek.in/review/books.rss.xml",
+                "gadgets": "https://www.theweek.in/review/gadgets.rss.xml"
+            }
+        },
+        "scroll.in":{
+            "bias":"left",
+            "feeds":{
+                        "news":"https://feeds.feedburner.com/ScrollinArticles.rss"
+            }
+        },
+        "quint":{
+            "bias":"left",
+            "feeds":{
+                "news":"https://prod-qt-images.s3.amazonaws.com/production/thequint/feed.xml"
+            }
+        },
+        "freepressjournal":{
+            "bias":"left",
+            "feeds":{
+                "news":"https://www.freepressjournal.in/stories.rss"
+            }
+        }
+
 
 
 

@@ -1,0 +1,8 @@
+Flask==3.0.3
+flask-cors==4.0.1
+flask-socketio==5.3.3
+gevent==23.9.1
+gevent-websocket==0.10.1
+gunicorn==21.2.0
+pymongo==4.10.1
+redis==5.3.1

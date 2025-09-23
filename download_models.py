@@ -1,30 +1,33 @@
-from sentence_transformers import SentenceTransformer
+# download_models.py
+
 from transformers import pipeline
-import os
+from sentence_transformers import SentenceTransformer
 
-def main():
+def download_all_models():
     """
-    Downloads and caches the AI models to a local directory.
-    This script is run once during the Docker image build process.
+    Downloads and caches all the necessary AI models.
+    This script is run during the Docker build process.
     """
-    # Define the path where models will be stored inside the container
     cache_dir = "/app/models"
-    if not os.path.exists(cache_dir):
-        os.makedirs(cache_dir)
+    print(f"--- Starting model download to cache directory: {cache_dir} ---")
 
-    print(f"--- Downloading models to {cache_dir} ---")
-
-    # Download and cache the SentenceTransformer model
-    print("Downloading SentenceTransformer: all-MiniLM-L6-v2...")
+    # 1. Download Sentence Transformer for clustering
+    print("--> [1/3] Downloading clustering model (all-MiniLM-L6-v2)...")
     SentenceTransformer('all-MiniLM-L6-v2', cache_folder=cache_dir)
-    print("SentenceTransformer model downloaded.")
+    print("--> [1/3] Clustering model downloaded.")
 
-    # Download and cache the summarization model
-    print("Downloading Summarizer: sshleifer/distilbart-cnn-12-6...")
+    # 2. Download DistilBART for summarization
+    print("--> [2/3] Downloading summarization model (sshleifer/distilbart-cnn-12-6)...")
     pipeline("summarization", model="sshleifer/distilbart-cnn-12-6", model_kwargs={"cache_dir": cache_dir})
-    print("Summarizer model downloaded.")
+    print("--> [2/3] Summarization model downloaded.")
+
+    # 3. --- NEW: Download Flan-T5 for the advanced bias comparison ---
+    print("--> [3/3] Downloading comparison model (google/flan-t5-base)...")
+    pipeline("text2text-generation", model="google/flan-t5-base", model_kwargs={"cache_dir": cache_dir})
+    print("--> [3/3] Comparison model downloaded.")
 
     print("--- All models have been downloaded successfully. ---")
 
 if __name__ == "__main__":
-    main()
+    download_all_models()
+

@@ -1,0 +1,16 @@
+
+
+
+
+
+myenv/
+venv/
+*.venv
+
+
+.git/
+.gitignore
+
+
+pycache/
+*.pyc
