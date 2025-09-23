@@ -1,263 +1,264 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Story Details</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Story Details - EchoBreaker</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet" />
     <style>
         body {
             font-family: 'Inter', sans-serif;
             background-color: #111827;
             color: #D1D5DB;
         }
-        .summary-tab {
-            cursor: pointer;
-            padding: 8px 12px;
-            border-radius: 6px;
-            transition: background-color 0.2s ease-in-out;
-            border: 1px solid #374151;
+        .loader {
+            border: 4px solid #374151;
+            border-top: 4px solid #3B82F6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
         }
-        .summary-tab.active {
-            background-color: #374151;
-            color: #F9FAFB;
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
         }
-        .article-tab {
-            cursor: pointer;
-            padding: 8px 16px;
+        .tab-button {
+            padding: 0.5rem 1rem;
             border-bottom: 2px solid transparent;
             transition: all 0.2s ease-in-out;
+            color: #9CA3AF;
         }
-        .article-tab.active {
-            color: #3B82F6; /* Blue */
+        .tab-button.active {
+            color: #3B82F6;
             border-bottom-color: #3B82F6;
         }
-        .article-tab:hover {
-            background-color: #374151;
+        .tab-button:hover {
+            background-color: rgba(255, 255, 255, 0.05);
         }
     </style>
 </head>
-
 <body class="bg-gray-900">
 
-<div class="container mx-auto p-4 md:p-8">
-    <!-- Header will be populated by JS -->
+<div class="container mx-auto px-4 py-8">
     <header class="mb-8">
-        <a href="index.html" class="text-blue-400 hover:underline mb-4 inline-block">&larr; Back to All Stories</a>
-        <h1 id="main-headline" class="text-4xl font-extrabold text-white">Loading story...</h1>
+        <a href="index.html" class="inline-flex items-center gap-2 text-blue-400 hover:text-blue-300 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd" />
+            </svg>
+            Back to All Stories
+        </a>
     </header>
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <!-- Left Column: Main Content -->
-        <div class="lg:col-span-2">
-            <!-- AI Summary with Tabs -->
-            <div id="ai-summary-container" class="bg-gray-800 p-6 rounded-lg shadow-lg mb-8">
-                <div id="summary-tabs" class="flex items-center gap-2 mb-4">
-                    <!-- Summary tabs will be inserted here -->
-                </div>
-                <div id="summary-content">
-                    <p id="ai-summary-text" class="text-gray-300 leading-relaxed list-disc pl-5 space-y-2">Loading summary...</p>
-                </div>
-            </div>
-
-            <!-- Articles Section -->
-            <div>
-                <div class="flex border-b border-gray-700 mb-4">
-                    <div id="tab-all" class="article-tab active" onclick="filterArticles('all')">All Articles</div>
-                    <div id="tab-left" class="article-tab" onclick="filterArticles('left')">Left</div>
-                    <div id="tab-center" class="article-tab" onclick="filterArticles('center')">Center</div>
-                    <div id="tab-right" class="article-tab" onclick="filterArticles('right')">Right</div>
-                </div>
-                <div id="articles-list" class="space-y-4">
-                    <!-- Article links will be inserted here -->
-                </div>
-            </div>
+    <main id="story-detail-container">
+        <!-- Main loader for the whole page -->
+        <div id="main-loader" class="flex justify-center items-center h-64">
+            <div class="loader"></div>
         </div>
-
-        <!-- Right Column: Sidebar -->
-        <div class="lg:col-span-1 space-y-6">
-            <!-- Coverage Details -->
-            <div class="bg-gray-800 p-6 rounded-lg shadow-lg">
-                <h3 class="font-bold text-lg text-white mb-4">Coverage Details</h3>
-                <div id="coverage-details-content" class="space-y-2 text-gray-300">
-                    <p>Loading details...</p>
-                </div>
-            </div>
-            <!-- Bias Distribution -->
-            <div class="bg-gray-800 p-6 rounded-lg shadow-lg">
-                <h3 class="font-bold text-lg text-white mb-4">Bias Distribution</h3>
-                <div id="bias-distribution-content" class="space-y-3">
-                    <p>Loading distribution...</p>
-                </div>
-            </div>
-        </div>
-    </div>
+    </main>
 </div>
 
 <script>
-    let allArticlesData = [];
-    let analysisData = {};
-
     document.addEventListener('DOMContentLoaded', () => {
-        const headlineEl = document.getElementById('main-headline');
+        const storyContainer = document.getElementById('story-detail-container');
+        const mainLoader = document.getElementById('main-loader');
+        const API_BASE_URL = 'https://backend-api-623122955409.asia-south2.run.app';
+
         const params = new URLSearchParams(window.location.search);
         const storyId = params.get('id');
 
         if (!storyId) {
-            headlineEl.textContent = "Error: No Story ID provided.";
+            storyContainer.innerHTML = '<p class="text-center text-red-500">No story ID provided in the URL.</p>';
+            mainLoader.style.display = 'none';
             return;
         }
 
-        const API_BASE_URL = 'http://localhost:5000/api/story/';
-
         const fetchStoryData = async () => {
             try {
-                // Stage 1: Fetch essential article details first
-                const detailsRes = await fetch(`${API_BASE_URL}${storyId}`);
-                if (!detailsRes.ok) throw new Error('Failed to fetch article details');
+                // --- EDIT: Now makes a single API call to the unified endpoint ---
+                const response = await fetch(`${API_BASE_URL}/api/story/${storyId}`);
+                if (!response.ok) {
+                    throw new Error(`Failed to fetch story details. Status: ${response.status}`);
+                }
+                const data = await response.json();
 
-                const articles = await detailsRes.json();
-                allArticlesData = articles;
-
-                // Immediately render the parts of the page that don't depend on the AI summary
-                headlineEl.textContent = articles[0]?.title || "Story Details";
-                renderArticles(articles);
-                renderSidebar(articles);
-
-                // Stage 2: Now, try to fetch the AI summary
-                try {
-                    const summaryRes = await fetch(`${API_BASE_URL}${storyId}/summary`);
-                    if (!summaryRes.ok) {
-                        throw new Error('Summary not ready yet');
-                    }
-                    analysisData = await summaryRes.json();
-
-                    renderSummaryTabs();
-                    const defaultBias = analysisData.summaries.center ? 'center' : Object.keys(analysisData.summaries)[0];
-                    updateSummaryContent(defaultBias);
-
-                } catch (summaryError) {
-                    console.warn("Could not fetch summary:", summaryError);
-                    const summaryTextEl = document.getElementById('ai-summary-text');
-                    summaryTextEl.textContent = "AI summary is being generated. Please check back in a moment.";
+                if (!data.articles || data.articles.length === 0) {
+                    throw new Error("Story data is incomplete or not found.");
                 }
 
+                mainLoader.style.display = 'none';
+                renderStoryDetails(data.articles, data.summary);
+
             } catch (error) {
-                console.error("Error fetching story data:", error);
-                headlineEl.textContent = "Failed to load story.";
+                console.error("Failed to fetch story details:", error);
+                mainLoader.style.display = 'none';
+                storyContainer.innerHTML = `<p class="text-center text-red-500">Error loading story details: ${error.message}</p>`;
             }
+        };
+
+        const renderStoryDetails = (articles, summary) => {
+            const mainHeadline = articles[0]?.title || 'Story Details';
+
+            const biasCounts = { left: 0, center: 0, right: 0 };
+            articles.forEach(article => {
+                if (article.bias.includes('left')) biasCounts.left++;
+                else if (article.bias.includes('right')) biasCounts.right++;
+                else if (article.bias.includes('center')) biasCounts.center++;
+            });
+            const totalSources = articles.length;
+
+            storyContainer.innerHTML = `
+                <h1 class="text-3xl md:text-4xl font-extrabold text-white mb-8">${mainHeadline}</h1>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-2">
+                        <!-- AI Analysis Section -->
+                        <div class="bg-gray-800 rounded-lg shadow-lg mb-8">
+                            <div id="summary-tabs" class="flex border-b border-gray-700"></div>
+                            <div id="summary-content" class="text-gray-300 leading-relaxed p-6 min-h-[200px] whitespace-pre-wrap"></div>
+                        </div>
+
+                        <!-- Articles List Section -->
+                        <div class="bg-gray-800 rounded-lg shadow-lg">
+                            <div id="articles-tabs" class="flex border-b border-gray-700"></div>
+                            <div id="articles-list" class="space-y-2 p-4"></div>
+                        </div>
+                    </div>
+
+                    <!-- Sidebar Section -->
+                    <div class="space-y-6">
+                        <div class="bg-gray-800 rounded-lg p-6 shadow-lg">
+                            <h3 class="font-bold text-lg text-white mb-3">Coverage Details</h3>
+                            <p>${totalSources} sources covering this story.</p>
+                        </div>
+                        <div class="bg-gray-800 rounded-lg p-6 shadow-lg">
+                            <h3 class="font-bold text-lg text-white mb-4">Bias Distribution</h3>
+                            <div class="space-y-3">
+                                ${createBiasBar('Left', biasCounts.left, totalSources, 'bg-blue-600')}
+                                ${createBiasBar('Center', biasCounts.center, totalSources, 'bg-gray-400')}
+                                ${createBiasBar('Right', biasCounts.right, totalSources, 'bg-red-600')}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            setupSummaryTabs(summary);
+            setupArticlesTabs(articles);
+        };
+
+        const createBiasBar = (label, count, total, colorClass) => {
+            const percentage = total > 0 ? ((count / total) * 100).toFixed(1) : 0;
+            return `
+                <div>
+                    <div class="flex items-center justify-between text-sm mb-1">
+                        <span>${label}</span>
+                        <span>${count} sources (${percentage}%)</span>
+                    </div>
+                    <div class="w-full bg-gray-600 rounded-full h-2.5">
+                        <div class="${colorClass} h-2.5 rounded-full" style="width: ${percentage}%"></div>
+                    </div>
+                </div>
+            `;
+        };
+
+        const setupSummaryTabs = (summary) => {
+            const tabsContainer = document.getElementById('summary-tabs');
+            const contentContainer = document.getElementById('summary-content');
+
+            const summaries = summary?.summaries || {};
+            const availableTabs = ['Comparison'];
+            if(summaries.left) availableTabs.push('Left');
+            if(summaries.center) availableTabs.push('Center');
+            if(summaries.right) availableTabs.push('Right');
+
+            availableTabs.forEach((key, index) => {
+                const tab = document.createElement('button');
+                tab.textContent = key;
+                tab.className = `tab-button ${index === 0 ? 'active' : ''}`;
+                tab.dataset.target = key.toLowerCase();
+                tabsContainer.appendChild(tab);
+            });
+
+            const updateContent = (target) => {
+                contentContainer.innerHTML = '<div class="flex justify-center items-center h-full"><div class="loader"></div></div>';
+                setTimeout(() => { // Simulate loading
+                    if (target === 'comparison') {
+                        contentContainer.textContent = summary?.comparison || "A comparison is being generated. Check back soon.";
+                    } else {
+                        contentContainer.textContent = summaries[target] || `No summary available for this perspective.`;
+                    }
+                }, 200);
+            };
+
+            tabsContainer.addEventListener('click', (e) => {
+                if(e.target.tagName === 'BUTTON') {
+                    tabsContainer.querySelectorAll('button').forEach(btn => btn.classList.remove('active'));
+                    e.target.classList.add('active');
+                    updateContent(e.target.dataset.target);
+                }
+            });
+
+            updateContent('comparison'); // Show comparison content by default
+        };
+
+        const setupArticlesTabs = (articles) => {
+            const tabsContainer = document.getElementById('articles-tabs');
+            const listContainer = document.getElementById('articles-list');
+            const filters = ['All', 'Left', 'Center', 'Right'];
+
+            filters.forEach((filter, index) => {
+                const tab = document.createElement('button');
+                tab.textContent = filter;
+                tab.className = `tab-button ${index === 0 ? 'active' : ''}`;
+                tab.dataset.filter = filter.toLowerCase();
+                tabsContainer.appendChild(tab);
+            });
+
+            const renderList = (filter) => {
+                listContainer.innerHTML = '';
+                const filteredArticles = articles.filter(article => {
+                    if (filter === 'all') return true;
+                    return article.bias.includes(filter);
+                });
+
+                if(filteredArticles.length === 0) {
+                    listContainer.innerHTML = '<p class="text-gray-400 p-4">No articles match this filter.</p>';
+                    return;
+                }
+
+                filteredArticles.forEach(article => {
+                    const articleEl = document.createElement('a');
+                    articleEl.href = article.link;
+                    articleEl.target = '_blank';
+                    articleEl.rel = 'noopener noreferrer';
+                    articleEl.className = 'block bg-gray-700/50 p-4 rounded-lg hover:bg-gray-700 transition-colors';
+                    const publishedDate = article.published ? new Date(article.published).toLocaleDateString() : 'Date not available';
+                    articleEl.innerHTML = `
+                        <p class="font-semibold text-white">${article.title}</p>
+                        <p class="text-sm text-gray-400">${article.source}</p>
+                    `;
+                    listContainer.appendChild(articleEl);
+                });
+            };
+
+            tabsContainer.addEventListener('click', (e) => {
+                if(e.target.tagName === 'BUTTON') {
+                    tabsContainer.querySelectorAll('button').forEach(btn => btn.classList.remove('active'));
+                    e.target.classList.add('active');
+                    renderList(e.target.dataset.filter);
+                }
+            });
+
+            renderList('all');
         };
 
         fetchStoryData();
     });
-
-    function renderSummaryTabs() {
-        const tabsContainer = document.getElementById('summary-tabs');
-        tabsContainer.innerHTML = '';
-        const availableBiases = ['left', 'center', 'right', 'comparison'];
-
-        availableBiases.forEach(bias => {
-            if ((bias !== 'comparison' && analysisData.summaries[bias]) || (bias === 'comparison' && analysisData.comparison)) {
-                const tab = document.createElement('div');
-                tab.id = `summary-tab-${bias}`;
-                tab.className = 'summary-tab';
-                tab.textContent = bias === 'comparison' ? 'Bias Comparison' : bias.charAt(0).toUpperCase() + bias.slice(1);
-                tab.onclick = () => updateSummaryContent(bias);
-                tabsContainer.appendChild(tab);
-            }
-        });
-        const firstTab = tabsContainer.querySelector('.summary-tab');
-        if (firstTab) firstTab.classList.add('active');
-    }
-
-    function updateSummaryContent(bias) {
-        document.querySelectorAll('.summary-tab').forEach(t => t.classList.remove('active'));
-        document.getElementById(`summary-tab-${bias}`).classList.add('active');
-
-        const summaryTextEl = document.getElementById('ai-summary-text');
-        let content = "";
-        if (bias === 'comparison') {
-            content = analysisData.comparison;
-        } else {
-            content = analysisData.summaries[bias];
-        }
-        summaryTextEl.innerHTML = content.split('. ').map(sentence => `<li>${sentence}</li>`).join('');
-    }
-
-    function renderArticles(articles) {
-        const articlesList = document.getElementById('articles-list');
-        articlesList.innerHTML = '';
-        articles.forEach(article => {
-            const articleEl = document.createElement('a');
-            articleEl.href = article.link;
-            articleEl.target = '_blank';
-            articleEl.className = 'block bg-gray-800 p-4 rounded-lg hover:bg-gray-700 transition-colors';
-
-            let biasColorClass = 'text-gray-400';
-            if (article.bias.includes('left')) biasColorClass = 'text-blue-400';
-            if (article.bias.includes('right')) biasColorClass = 'text-red-400';
-
-            articleEl.innerHTML = `
-                    <p class="font-semibold text-lg text-white">${article.title}</p>
-                    <p class="text-sm text-gray-400">${article.source} - <span class="font-medium capitalize ${biasColorClass}">${article.bias}</span></p>
-                `;
-            articlesList.appendChild(articleEl);
-        });
-    }
-
-    function renderSidebar(articles) {
-        const coverageDetailsEl = document.getElementById('coverage-details-content');
-        const biasDistEl = document.getElementById('bias-distribution-content');
-
-        const biasCounts = { left: 0, center: 0, right: 0 };
-        articles.forEach(article => {
-            if (article.bias.includes('left')) biasCounts.left++;
-            else if (article.bias.includes('right')) biasCounts.right++;
-            else biasCounts.center++;
-        });
-        const total = articles.length;
-
-        coverageDetailsEl.innerHTML = `
-                <div class="flex justify-between"><span>Total News Sources</span> <strong>${total}</strong></div>
-                <div class="flex justify-between"><span>Left</span> <strong>${biasCounts.left}</strong></div>
-                <div class="flex justify-between"><span>Center</span> <strong>${biasCounts.center}</strong></div>
-                <div class="flex justify-between"><span>Right</span> <strong>${biasCounts.right}</strong></div>
-            `;
-
-        biasDistEl.innerHTML = '';
-        const biases = ['left', 'center', 'right'];
-        const colors = ['bg-blue-600', 'bg-gray-500', 'bg-red-600'];
-
-        biases.forEach((bias, index) => {
-            const count = biasCounts[bias];
-            const percentage = total > 0 ? (count / total) * 100 : 0;
-            const bar = document.createElement('div');
-            bar.innerHTML = `
-                    <div class="flex justify-between items-center mb-1">
-                        <span class="text-sm capitalize">${bias}</span>
-                        <span class="text-xs text-gray-400">${count} sources</span>
-                    </div>
-                    <div class="w-full bg-gray-700 rounded-full h-2">
-                        <div class="${colors[index]} h-2 rounded-full" style="width: ${percentage}%"></div>
-                    </div>
-                `;
-            biasDistEl.appendChild(bar);
-        });
-    }
-
-    function filterArticles(bias) {
-        document.querySelectorAll('.article-tab').forEach(t => t.classList.remove('active'));
-        document.getElementById(`tab-${bias}`).classList.add('active');
-
-        if (bias === 'all') {
-            renderArticles(allArticlesData);
-        } else {
-            const filtered = allArticlesData.filter(article => article.bias.includes(bias));
-            renderArticles(filtered);
-        }
-    }
 </script>
+
 </body>
 </html>
+

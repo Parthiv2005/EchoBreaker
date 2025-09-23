@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Cricket Score Widget</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+    <style>
+        /* General body styling for demonstration */
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            margin: 0;
+            color: #333;
+        }
+
+        /* Main Widget Container */
+        #cricapi_widget_matchlist {
+            min-width: 350px;
+            max-width: 600px;
+            width: 100%;
+            height: 600px; /* You can adjust this height */
+            max-height: 80vh;
+            display: flex;
+            flex-direction: column;
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            position: relative;
+            user-select: none;
+            border: 1px solid #e0e0e0;
+        }
+
+        #cricapi_widget_matchlist * {
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+            line-height: 1.4;
+            position: relative;
+        }
+
+        /* Loading Overlay */
+        #loadwin {
+            background: #fff url('https://cdorg.b-cdn.net/img/widgetbg.webp') no-repeat center;
+            background-size: contain;
+            position: absolute;
+            inset: 0;
+            z-index: 10;
+        }
+
+        /* Loading Spinner */
+        #loading {
+            position: absolute;
+            top: 18px;
+            right: 1em;
+            font-weight: bold;
+            color: #d32f2f;
+            font-size: 1em;
+            display: none; /* Controlled by JS */
+        }
+
+        /* Tab Navigation Bar */
+        #cricapi_widget_matchlist .tab {
+            display: flex;
+            background-color: #f9f9f9;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        /* Tab Buttons */
+        #cricapi_widget_matchlist .tab button {
+            flex-grow: 1;
+            background-color: transparent;
+            border: none;
+            outline: none;
+            cursor: pointer;
+            padding: 18px 16px;
+            transition: all 0.3s ease;
+            font-size: 1em;
+            font-weight: 600;
+            color: #555;
+            border-bottom: 3px solid transparent;
+        }
+
+        #cricapi_widget_matchlist .tab button:hover {
+            background-color: #f0f0f0;
+            color: #000;
+        }
+
+        /* Active Tab Button */
+        #cricapi_widget_matchlist .tab button.active {
+            color: #0c6e43;
+            border-bottom-color: #0c6e43;
+        }
+
+        /* Tab Content Area */
+        #cricapi_widget_matchlist .tabcontent {
+            display: none;
+            overflow-y: auto;
+            flex-grow: 1;
+            padding: 8px;
+            animation: fadeEffect 0.5s;
+        }
+
+        /* Modern Scrollbar */
+        #cricapi_widget_matchlist .tabcontent::-webkit-scrollbar {
+            width: 6px;
+        }
+        #cricapi_widget_matchlist .tabcontent::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 3px;
+        }
+        #cricapi_widget_matchlist .tabcontent::-webkit-scrollbar-thumb:hover {
+            background: #aaa;
+        }
+
+        /* Fading Animation */
+        @keyframes fadeEffect {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* No Matches Found Message */
+        .no-matches-placeholder {
+            text-align: center;
+            padding: 40px 20px;
+            color: #777;
+        }
+        .no-matches-placeholder button {
+            background-color: #0c6e43;
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            font-size: 14px;
+            border-radius: 20px;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: background-color 0.3s ease;
+        }
+        .no-matches-placeholder button:hover {
+            background-color: #0a5c37;
+        }
+
+        /* =================================================================== */
+        /* NEW STYLES FOR INDIVIDUAL MATCH CARDS                              */
+        /* =================================================================== */
+
+        .match-card {
+            background: #fff;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+        }
+        .match-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            border-color: #ddd;
+        }
+
+        .match-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.75em;
+            color: #888;
+            margin-bottom: 12px;
+        }
+        .match-type {
+            background-color: #e8f5e9;
+            color: #0c6e43;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .match-teams {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .team {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .team-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .team-logo {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 1px solid #f0f0f0;
+            object-fit: cover;
+        }
+
+        .team-name {
+            font-weight: 600;
+            font-size: 1em;
+            color: #222;
+        }
+
+        .team-score {
+            font-weight: 600;
+            font-size: 0.9em;
+            color: #444;
+        }
+
+        .match-footer {
+            margin-top: 12px;
+            padding-top: 8px;
+            border-top: 1px dashed #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85em;
+        }
+
+        .match-status {
+            color: #0c6e43;
+            font-weight: 600;
+        }
+
+        .match-timer {
+            color: #d32f2f;
+            font-weight: 600;
+        }
+
+        /* Modal styling */
+        #cricapi_modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 9999999999;
+            display: none;
+            backdrop-filter: blur(4px);
+        }
+        #cricapi_modal iframe {
+            width: 100%;
+            height: 100%;
+        }
+        .modal-controls {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            display: flex;
+            gap: 10px;
+        }
+        .modal-controls a {
+            font-size: 1.8em;
+            text-decoration: none;
+            padding: 5px 12px;
+            background: #fff;
+            color: #333;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        /* Credits link */
+        .widget-credits {
+            color: #aaa;
+            font-size: 10px;
+            position: absolute;
+            bottom: 5px;
+            right: 10px;
+            text-decoration: none;
+        }
+
+    </style>
+</head>
+<body>
+
+<script>
+    let MEmatchscript = document.currentScript;
+    let DMN = "cricketdata.org";
+
+    (function () {
+        window.cricapi = window.cricapi || {};
+
+        // Create the main HTML structure for the widget using a template literal
+        const widgetHTML = `
+                <div id="cricapi_widget_matchlist">
+                    <div id='loadwin'></div>
+
+                    <div class="tab">
+                        <span id='loading'>...</span>
+                        <button class="tablinks fixtures" onclick="cricapi.openTab(event, 'Fixture')">Fixtures</button>
+                        <button class="tablinks default" onclick="cricapi.openTab(event, 'Live')">Live</button>
+                        <button class="tablinks results" onclick="cricapi.openTab(event, 'Result')">Results</button>
+                    </div>
+
+                    <div id="Fixture" class="tabcontent match_fixtures"></div>
+                    <div id="Live" class="tabcontent match_live"></div>
+                    <div id="Result" class="tabcontent match_results"></div>
+
+                    <a class="widget-credits" href="https://cricketdata.org/widgets-for-your-website-blog/" target="_blank" rel="noopener">Get this Widget</a>
+                </div>
+
+                <div id='cricapi_modal'>
+                    <div class="modal-controls">
+                        <a href='javascript:;' title="Reload" onclick="cricapi.reloadFrame();">&#8635;</a>
+                        <a href='javascript:;' title="Close" onclick="document.getElementById('cricapi_modal').style.display='none';document.getElementById('cricapi_details_modal_frame').srcdoc='...';">&times;</a>
+                    </div>
+                    <iframe id='cricapi_details_modal_frame' onload='this.removeAttribute("srcdoc");' frameborder="0" src='https://cdorg.b-cdn.net/img/widgetbg.webp'></iframe>
+                </div>
+            `;
+
+        // Inject the HTML into the page
+        let c = document.createElement("div");
+        c.innerHTML = widgetHTML;
+        if (!document.querySelector("#cric_data_live_matchlist")) {
+            MEmatchscript.after(c.firstElementChild); // Inject the widget itself
+            document.body.appendChild(c.lastElementChild); // Append modal to body
+        } else {
+            document.querySelector("#cric_data_live_matchlist").append(c);
+        }
+
+        let cricapi_widget_matchlistData = null;
+        let last_iframe_URL = "";
+
+        window.cricapi.showModal = function (url) {
+            last_iframe_URL = url;
+            let modal = document.getElementById('cricapi_modal');
+            let iframe = document.getElementById('cricapi_details_modal_frame');
+            iframe.srcdoc = "<center><h1 style='font-family:sans-serif;color:#555;'>Loading Details...</h1></center>";
+            modal.style.display = 'block';
+            iframe.src = url;
+        }
+
+        window.cricapi.reloadFrame = function () {
+            cricapi.showModal(last_iframe_URL);
+        }
+
+        cricapi.prepMatch = function prepMatch() {
+            document.querySelector("#cricapi_widget_matchlist #loading").style.display = 'block';
+            fetch(`https://${DMN}/apis/prepmatchlist.aspx?k=${Math.floor(new Date().getTime() / 5000)}&r=${encodeURIComponent(location.href)}`)
+                .then(res => res.json())
+                .then(data => {
+                    document.querySelector("#cricapi_widget_matchlist #loading").style.display = 'none';
+                    cricapi_widget_matchlistData = data.map(x => {
+                        if (x.t1i) x.t1i = `https://${DMN}/iapi/${x.t1i}?w=48`;
+                        if (x.t2i) x.t2i = `https://${DMN}/iapi/${x.t2i}?w=48`;
+                        return x;
+                    });
+                    cricapi.updateDisplay();
+                }).catch(err => {
+                console.error("Failed to fetch cricket data:", err);
+                document.querySelector("#cricapi_widget_matchlist #loading").style.display = 'none';
+            });
+        }
+
+        function updateTimer() {
+            let prepNeeded = false;
+            document.querySelectorAll(".match-timer").forEach(timerEl => {
+                let d = timerEl.dataset.d;
+                let diff = new Date(d + "Z") - new Date();
+                let timediff = "...";
+
+                if (diff < 0) {
+                    prepNeeded = true;
+                } else {
+                    let totalSeconds = Math.floor(diff / 1000);
+                    let hours = Math.floor(totalSeconds / 3600);
+                    let minutes = Math.floor((totalSeconds % 3600) / 60);
+                    let seconds = totalSeconds % 60;
+                    timediff = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+                }
+                timerEl.innerText = `Starts in ${timediff}`;
+            });
+
+            if (prepNeeded) setTimeout(cricapi.prepMatch, 100);
+        }
+
+        cricapi.updateDisplay = function updateDisplay() {
+            if (!cricapi_widget_matchlistData || !cricapi_widget_matchlistData.length) return;
+
+            // Fixtures
+            const fixturesHtml = cricapi_widget_matchlistData
+                .filter(x => x.ms === "fixture")
+                .map(x => {
+                    x.diff = new Date(x.d + "Z") - new Date();
+                    return x;
+                })
+                .sort((a, b) => a.diff - b.diff)
+                .map(x => cricapi.htmlize_matchlist(x))
+                .join('');
+            document.querySelector(`.match_fixtures`).innerHTML = fixturesHtml || `<div class="no-matches-placeholder">No upcoming fixtures found.</div>`;
+
+            // Live
+            const liveHtml = cricapi_widget_matchlistData
+                .filter(x => x.ms === "live")
+                .map(x => cricapi.htmlize_matchlist(x))
+                .join('');
+            if (liveHtml === '') {
+                document.querySelector(`.match_live`).innerHTML = `<div class="no-matches-placeholder">
+                        No live matches right now.
+                        <div>
+                            <button onclick="document.querySelector('.tablinks.results').click();">See Results</button>
+                        </div>
+                    </div>`;
+            } else {
+                document.querySelector(`.match_live`).innerHTML = liveHtml;
+            }
+
+            // Results
+            const resultsHtml = cricapi_widget_matchlistData
+                .filter(x => x.ms === "result")
+                .map(x => cricapi.htmlize_matchlist(x))
+                .join('');
+            document.querySelector(`.match_results`).innerHTML = resultsHtml || `<div class="no-matches-placeholder">No recent results found.</div>`;
+
+            document.querySelector("#loadwin").style.display = 'none';
+        }
+
+        // The new function to generate modern HTML for each match card
+        cricapi.htmlize_matchlist = function (x) {
+            let statusOrTimerHtml = (x.ms === "fixture")
+                ? `<span class='match-timer' data-d='${x.d}'></span>`
+                : `<span class='match-status'>${x.s}</span>`;
+
+            return `
+                    <div class='match-card' data-id='${x.id}' title="${x.t1n} vs ${x.t2n}" onclick="cricapi.showModal('https://cricketdata.org/cricket-data-formats/matches/${x.u}');">
+                        <div class="match-header">
+                            <span class="match-date">${new Date(x.d + "Z").toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                            <span class="match-type">${x.t}</span>
+                        </div>
+                        <div class="match-teams">
+                            <div class="team">
+                                <div class="team-info">
+                                    <img loading='lazy' alt='${x.t1n}' class='team-logo' src='${x.t1i || 'https://cdorg.b-cdn.net/img/flags/def.svg'}' />
+                                    <span class="team-name">${x.t1}</span>
+                                </div>
+                                <span class="team-score">${x.t1s || ''}</span>
+                            </div>
+                            <div class="team">
+                                <div class="team-info">
+                                    <img loading='lazy' alt='${x.t2n}' class='team-logo' src='${x.t2i || 'https://cdorg.b-cdn.net/img/flags/def.svg'}' />
+                                    <span class="team-name">${x.t2}</span>
+                                </div>
+                                <span class="team-score">${x.t2s || ''}</span>
+                            </div>
+                        </div>
+                        <div class="match-footer">
+                            ${statusOrTimerHtml}
+                        </div>
+                    </div>
+                `;
+        }
+
+        cricapi.openTab = function (evt, tabName) {
+            let i, tabcontent, tablinks;
+            tabcontent = document.querySelectorAll("#cricapi_widget_matchlist .tabcontent");
+            for (i = 0; i < tabcontent.length; i++) {
+                tabcontent[i].style.display = "none";
+            }
+            tablinks = document.querySelectorAll("#cricapi_widget_matchlist .tablinks");
+            for (i = 0; i < tablinks.length; i++) {
+                tablinks[i].classList.remove("active");
+            }
+            document.querySelector("#cricapi_widget_matchlist #" + tabName).style.display = "block";
+            evt.currentTarget.classList.add("active");
+        }
+
+        // Initial calls and intervals
+        cricapi.prepMatch();
+        setInterval(cricapi.prepMatch, 7000);
+        setInterval(updateTimer, 1000);
+
+        // Open the default tab after a short delay
+        setTimeout(() => {
+            document.querySelector("#cricapi_widget_matchlist .tablinks.default").click();
+        }, 200);
+
+    })();
+</script>
+
+</body>
+</html>

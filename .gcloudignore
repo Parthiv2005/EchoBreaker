@@ -1,0 +1,53 @@
+# .gcloudignore
+
+# Python virtual environments
+venv/
+.env/
+ENV/
+*.egg-info/
+
+# Node dependencies
+node_modules/
+*.tar
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Logs
+*.log
+
+# Git
+.git/
+.gitignore
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE/project settings
+.vscode/
+.idea/
+
+# Data & notebooks (optional)
+*.csv
+*.parquet
+*.ipynb
+
+wheels/
+models/
+
+
+myenv/
+
+*.venv
+
+
+
+
+
+pycache/
+
+
+# Docker leftovers
+.dockerignore

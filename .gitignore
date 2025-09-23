@@ -1,0 +1,34 @@
+This file tells Git which files and directories to ignore.
+It is essential for keeping the repository small and clean.
+Ignore the large local dependency and model caches.
+These folders are often multiple gigabytes in size.
+
+wheels/
+models/
+Ignore any saved Docker image archives.
+
+*.tar
+Ignore the local Python virtual environment
+
+myenv/
+venv/
+.venv/
+ENV/
+Ignore Python cache files and compiled files
+
+pycache/
+*.pyc
+*.pyo
+*.pyd
+Ignore IDE/editor-specific folders and files
+
+.idea/
+.vscode/
+*.swp
+Ignore OS-specific files
+
+.DS_Store
+Thumbs.db
+Ignore environment file
+
+.env
