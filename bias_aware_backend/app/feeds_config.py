@@ -5,7 +5,7 @@ NEWS_FEEDS = {
         "bias": "center-right",
         "feeds": {
             #
-            'google_news': 'https://www.ndtv.com/sitemap/google-news-sitemap',
+
             'top_stories': 'https://feeds.feedburner.com/ndtvnews-top-stories',
             'latest_stories': 'https://feeds.feedburner.com/ndtvnews-latest',
             'trending': 'https://feeds.feedburner.com/ndtvnews-trending-news',
@@ -409,7 +409,7 @@ NEWS_FEEDS = {
             "explainers": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/explainers.xml",
             "photos": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/photos.xml",
             "art_culture": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/art-and-culture.xml",
-            "first_cricket": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/firstcricket.xml",
+            "cricket": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/firstcricket.xml",
             "web_stories": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/web-stories.xml"
         }
     },

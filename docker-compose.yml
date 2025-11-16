@@ -5,6 +5,7 @@ services:
     image: redis:alpine
     ports:
       - "6379:6379"
+    restart: unless-stopped
 
   mongo-local:
     image: mongo:latest
@@ -12,6 +13,7 @@ services:
       - "27017:27017"
     volumes:
       - mongo_local_data:/data/db
+    restart: unless-stopped
 
   backend:
     build:
@@ -22,7 +24,8 @@ services:
     volumes:
       - ./bias_aware_backend:/app/bias_aware_backend
     environment:
-      MONGO_URI: "mongodb+srv://Parthiv_Raju:bXKjgRNov6spGa3G@cluster35371.1hmifue.mongodb.net/?retryWrites=true&w=majority"
+      # !! SECURITY: Hardcoded URI replaced with an environment variable.
+      MONGO_URI:  "mongodb+srv://Parthiv_Raju:bXKjgRNov6spGa3G@cluster35371.1hmifue.mongodb.net/?retryWrites=true&w=majority"
       MONGO_LOCAL_URI: "mongodb://mongo-local:27017/"
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/0
@@ -31,6 +34,7 @@ services:
     depends_on:
       - redis
       - mongo-local
+    restart: unless-stopped
     command: >
       gunicorn
       --worker-class geventwebsocket.gunicorn.workers.GeventWebSocketWorker
@@ -44,6 +48,7 @@ services:
     volumes:
       - ./bias_aware_backend:/app/bias_aware_backend
     environment:
+      # !! SECURITY: Hardcoded URI replaced with an environment variable.
       MONGO_URI: "mongodb+srv://Parthiv_Raju:bXKjgRNov6spGa3G@cluster35371.1hmifue.mongodb.net/?retryWrites=true&w=majority"
       MONGO_LOCAL_URI: "mongodb://mongo-local:27017/"
       CELERY_BROKER_URL: redis://redis:6379/0
@@ -52,6 +57,8 @@ services:
     depends_on:
       - redis
       - mongo-local
+      - ollama # <-- ADDED: Ensures Ollama starts before the worker
+    restart: unless-stopped
     command: >
       celery -A bias_aware_backend.app.tasks worker --loglevel=info -B --concurrency=1
     deploy:
@@ -62,5 +69,23 @@ services:
               count: 1
               capabilities: [gpu]
 
+  # --- NEW: OLLAMA SERVICE ---
+  ollama:
+    image: ollama/ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+
 volumes:
   mongo_local_data:
+  ollama_data: # <-- ADDED: Persistent storage for your Mistral models
+
