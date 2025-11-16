@@ -1,5 +1,3 @@
-# bias_aware_backend/app/feeds_config.py
-
 NEWS_FEEDS = {
     "ndtv": {
         "bias": "center-right",
@@ -63,7 +61,7 @@ NEWS_FEEDS = {
         }
     },
     "indianexpress": {
-        "bias": "center",
+        "bias": "center-left",
         "feeds": {
             #'sitemap': 'https://indianexpress.com/news-sitemap.xml',
             'top_stories': 'https://indianexpress.com/section/express-exclusive/feed/',
@@ -82,7 +80,7 @@ NEWS_FEEDS = {
         }
     },
     "zeebharat": {
-        "bias": "center-right",
+        "bias": "right",
         "feeds": {
             #'sitemap': 'https://zeenews.india.com/sitemap.xml',
             'nation': 'https://zeenews.india.com/rss/india-national-news.xml',
@@ -160,7 +158,7 @@ NEWS_FEEDS = {
         }
     },
     "bbc": {
-        "bias": "left",
+        "bias": "center-left",
         "feeds": {
             'top_stories': 'https://feeds.bbci.co.uk/news/rss.xml',
             'politics':'https://feeds.bbci.co.uk/news/politics/rss.xml',
@@ -174,7 +172,7 @@ NEWS_FEEDS = {
         }
     },
     "news18": {
-        "bias": "center-right",
+        "bias": "right",
         "feeds": {
             "india": "https://www.news18.com/commonfeeds/v1/eng/rss/india.xml",
             "politics": "https://www.news18.com/commonfeeds/v1/eng/rss/politics.xml",
@@ -188,8 +186,8 @@ NEWS_FEEDS = {
             "entertainment": "https://www.news18.com/commonfeeds/v1/eng/rss/entertainment.xml",
         }
     },
-    
-    
+
+
     "indiatoday": {
         "bias": "center-right",
         "feeds": {
@@ -209,7 +207,7 @@ NEWS_FEEDS = {
             "mail_today": "https://www.indiatoday.in/rss/1206598"
         }
     },
-    
+
     "nytimes": {
         "bias": "center-left",
         "feeds": {
@@ -263,13 +261,13 @@ NEWS_FEEDS = {
         }
     },
     "global_issues": {
-        "bias": "center",
+        "bias": "center-left",
         "feeds": {
             'main': 'https://www.globalissues.org/news/feed'
         }
     },
     "global_news_ca": {
-        "bias": "center",
+        "bias": "center-right",
         "feeds": {
             'world': 'https://globalnews.ca/world/feed/'
         }
@@ -335,7 +333,7 @@ NEWS_FEEDS = {
         }
     },
     "nationalheraldindia": {
-        "bias": "right",
+        "bias": "left",
         "feeds": {
             "stories": "https://www.nationalheraldindia.com/stories.rss",
             "india": "https://www.nationalheraldindia.com/stories.rss?section=india",
@@ -393,7 +391,7 @@ NEWS_FEEDS = {
         }
     },
     "firstpost": {
-        "bias": "center-left",
+        "bias": "right",
         "feeds": {
             "health": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/health.xml",
             "india": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/india.xml",
@@ -508,48 +506,204 @@ NEWS_FEEDS = {
             "videos": "https://www.livemint.com/rss/videos"
         }
     },
-        "theweek": {
-            "bias": "left",
-            "feeds": {
-                "india": "https://www.theweek.in/news/india.rss.xml",
-                "world": "https://www.theweek.in/news/world.rss.xml",
-                "sports": "https://www.theweek.in/news/sports.rss.xml",
-                "entertainment": "https://www.theweek.in/news/entertainment.rss.xml",
-                "business": "https://www.theweek.in/news/biz-tech.rss.xml",
-                "sci-tech": "https://www.theweek.in/news/sci-tech.rss.xml",
-                "defence": "https://www.theweek.in/news/defence.rss.xml",
-                "tourism": "https://www.theweek.in/news/tourism.rss.xml",
-                "middle-east": "https://www.theweek.in/news/middle-east.rss.xml",
-                "maritime": "https://www.theweek.in/news/maritime.rss.xml",
-                "movies": "https://www.theweek.in/review/movies.rss.xml",
-                "books": "https://www.theweek.in/review/books.rss.xml",
-                "gadgets": "https://www.theweek.in/review/gadgets.rss.xml"
-            }
-        },
-        "scroll.in":{
-            "bias":"left",
-            "feeds":{
-                        "news":"https://feeds.feedburner.com/ScrollinArticles.rss"
-            }
-        },
-        "quint":{
-            "bias":"left",
-            "feeds":{
-                "news":"https://prod-qt-images.s3.amazonaws.com/production/thequint/feed.xml"
-            }
-        },
-        "freepressjournal":{
-            "bias":"left",
-            "feeds":{
-                "news":"https://www.freepressjournal.in/stories.rss"
-            }
+    "theweek": {
+        "bias": "left",
+        "feeds": {
+            "india": "https://www.theweek.in/news/india.rss.xml",
+            "world": "https://www.theweek.in/news/world.rss.xml",
+            "sports": "https://www.theweek.in/news/sports.rss.xml",
+            "entertainment": "https://www.theweek.in/news/entertainment.rss.xml",
+            "business": "https://www.theweek.in/news/biz-tech.rss.xml",
+            "sci-tech": "https://www.theweek.in/news/sci-tech.rss.xml",
+            "defence": "https://www.theweek.in/news/defence.rss.xml",
+            "tourism": "https://www.theweek.in/news/tourism.rss.xml",
+            "middle-east": "https://www.theweek.in/news/middle-east.rss.xml",
+            "maritime": "https://www.theweek.in/news/maritime.rss.xml",
+            "movies": "https://www.theweek.in/review/movies.rss.xml",
+            "books": "https://www.theweek.in/review/books.rss.xml",
+            "gadgets": "https://www.theweek.in/review/gadgets.rss.xml"
         }
+    },
+    "scroll.in":{
+        "bias":"left",
+        "feeds":{
+            "news":"https://feeds.feedburner.com/ScrollinArticles.rss"
+        }
+    },
+    "quint":{
+        "bias":"left",
+        "feeds":{
+            "news":"https://prod-qt-images.s3.amazonaws.com/production/thequint/feed.xml"
+        }
+    },
+    "freepressjournal":{
+        "bias":"center-left",
+        "feeds":{
+            "news":"https://www.freepressjournal.in/stories.rss"
+        }
+    },
 
-
-
-
-
-
-
+    "hindustan_times": {
+        "bias": "center-right",
+        "feeds": {
+            "india": "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml",
+            "world": "https://www.hindustantimes.com/feeds/rss/world-news/rssfeed.xml",
+            "business": "https://www.hindustantimes.com/feeds/rss/business/rssfeed.xml",
+            "sports": "https://www.hindustantimes.com/feeds/rss/sports/rssfeed.xml",
+            "entertainment": "https://www.hindustantimes.com/feeds/rss/entertainment/rssfeed.xml",
+            "opinion": "https://www.hindustantimes.com/feeds/rss/opinion/rssfeed.xml",
+            "education": "https://www.hindustantimes.com/feeds/rss/education/rssfeed.xml",
+            "tech": "https://www.hindustantimes.com/feeds/rss/technology/rssfeed.xml"
+        }
+    },
+    "economic_times": {
+        "bias": "center-right",
+        "feeds": {
+            "top_stories": "https://b2b.economictimes.indiatimes.com/rss/topstories",
+            "recent_stories": "https://b2b.economictimes.indiatimes.com/rss/recentstories",
+            "auto": "https://b2b.economictimes.indiatimes.com/rss/auto",
+            "health": "https://b2b.economictimes.indiatimes.com/rss/health",
+            "telecom": "https://b2b.economictimes.indiatimes.com/rss/telecom",
+            "energy": "https://b2b.economictimes.indiatimes.com/rss/energy"
+        }
+    },
+    "business_standard": {
+        "bias": "center",
+        "feeds": {
+            "top_stories": "https://www.business-standard.com/rss-feeds/listing/top-stories.rss",
+            "markets": "https://www.business-standard.com/rss-feeds/listing/markets.rss",
+            "companies": "https://www.business-standard.com/rss-feeds/listing/companies.rss",
+            "economy": "https://www.business-standard.com/rss-feeds/listing/economy-policy.rss",
+            "finance": "https://www.business-standard.com/rss-feeds/listing/finance.rss",
+            "world": "https://www.business-standard.com/rss-feeds/listing/international.rss"
+        }
+    },
+    "deccan_chronicle": {
+        "bias": "center",
+        "feeds": {
+            "top_stories": "http://www.deccanchronicle.com/rss.xml"
+        }
+    },
+    "outlook_india": {
+    "bias": "left-center",
+    "feeds": {
+        "website": "https://www.outlookindia.com/rss/main/website",
+        "newswire": "https://www.outlookindia.com/rss/main/newswire",
+        "india": "https://www.outlookindia.com/rss/section/19",
+        "business": "https://www.outlookindia.com/rss/section/18",
+        "sports": "https://www.outlookindia.com/rss/section/22",
+        "entertainment": "https://www.outlookindia.com/rss/section/23"
+        }
+    },
+    "firstpost": {
+    "bias": "center-right",
+    "feeds": {
+        "india": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/india.xml",
+        "sports": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/sports.xml",
+        "cricket": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/first-cricket.xml",
+        "tech": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/tech.xml",
+        "entertainment": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/entertainment.xml",
+        "business": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/business.xml",
+        "world": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/world.xml",
+        "opinion": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/opinion.xml",
+        "living": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/living.xml",
+        "education": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/education.xml",
+        "explainers": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/explainers.xml",
+        "photos": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/photos.xml",
+        "art_culture": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/art-and-culture.xml",
+        "web_stories": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/web-stories.xml"
+    }
+},
+"oneindia": {
+    "bias": "center-left",
+    "feeds": {
+        "all": "https://www.oneindia.com/rss/feeds/oneindia-fb.xml",
+        "india": "https://www.oneindia.com/rss/feeds/news-india-fb.xml",
+        "international": "https://www.oneindia.com/rss/feeds/news-international-fb.xml",
+        "sports": "https://www.oneindia.com/rss/feeds/news-sports-fb.xml",
+        "features": "https://www.oneindia.com/rss/feeds/feature-fb.xml",
+        "chennai": "https://www.oneindia.com/rss/feeds/chennai-fb.xml",
+        "partner_content": "https://www.oneindia.com/rss/feeds/partner-content-fb.xml",
+        "in_the_news": "https://www.oneindia.com/rss/feeds/in-the-news-fb.xml",
+        "ai": "https://www.oneindia.com/rss/feeds/artificial-intelligence-fb.xml",
+        "information": "https://www.oneindia.com/rss/feeds/information-fb.xml"
+    }
+},
+"cnbc_tv18": {
+    "bias": "center",
+    "feeds": {
+        "top_stories": "https://www.cnbctv18.com/rss/latest.xml",
+        "economy": "https://www.cnbctv18.com/rss/economy.xml",
+        "market": "https://www.cnbctv18.com/rss/market.xml",
+        "business": "https://www.cnbctv18.com/rss/business.xml",
+        "technology": "https://www.cnbctv18.com/rss/technology.xml",
+        "world": "https://www.cnbctv18.com/rss/world.xml"
+    }
+},
+"businessline": {
+    "bias": "center",
+    "feeds": {
+        "latest": "https://www.thehindubusinessline.com/feeder/default.rss",
+        "markets": "https://www.thehindubusinessline.com/markets/feeder/default.rss",
+        "companies": "https://www.thehindubusinessline.com/companies/feeder/default.rss",
+        "money": "https://www.thehindubusinessline.com/money-and-banking/feeder/default.rss",
+        "agri": "https://www.thehindubusinessline.com/economy/agri-business/feeder/default.rss",
+        "logistics": "https://www.thehindubusinessline.com/economy/logistics/feeder/default.rss"
+    }
+},
+"deccanherald": {
+        "bias": "center",
+        "feeds": {
+            'top_stories': 'https://www.deccanherald.com/rss/top-stories',
+            'national': 'https://www.deccanherald.com/rss/nation',
+            'world': 'https://www.deccanherald.com/rss/world',
+            'business': 'https://www.deccanherald.com/rss/business',
+            'sports': 'https://www.deccanherald.com/rss/sports',
+            'bengaluru': 'https://www.deccanherald.com/rss/city', # Karnataka Focus
+            'karnataka': 'https://www.deccanherald.com/rss/state', # Karnataka Focus
+            'opinion': 'https://www.deccanherald.com/rss/opinion'
+        }
+    },
+    "deccanchronicle": {
+        "bias": "center-right",
+        "feeds": {
+            'top_stories': 'https://www.deccanchronicle.com/rss',
+            'national': 'https://www.deccanchronicle.com/nation/rss',
+            'world': 'https://www.deccanchronicle.com/world/rss',
+            'business': 'https://www.deccanchronicle.com/business/rss',
+            'sports': 'https://www.deccanchronicle.com/sports/rss',
+            'entertainment': 'https://www.deccanchronicle.com/entertainment/rss',
+            'telangana': 'https://www.deccanchronicle.com/nation/in-other-news/telangana/rss', # State Focus
+            'andhra_pradesh': 'https.www.deccanchronicle.com/nation/in-other-news/andhra-pradesh/rss', # State Focus
+            'karnataka': 'https.www.deccanchronicle.com/nation/in-other-news/karnataka/rss', # State Focus
+            'tamil_nadu': 'https.www.deccanchronicle.com/nation/in-other-news/tamil-nadu/rss', # State Focus
+            'kerala': 'https.www.deccanchronicle.com/nation/in-other-news/kerala/rss' # State Focus
+        }
+    },
+    "tribuneindia": {
+        "bias": "center",
+        "feeds": {
+            'top_stories': 'https://www.tribuneindia.com/rss/feed?cat=1', # Main
+            'world': 'https://www.tribuneindia.com/rss/feed?cat=3',
+            'business': 'https://www.tribuneindia.com/rss/feed?cat=4',
+            'sports': 'https://www.tribuneindia.com/rss/feed?cat=5',
+            'punjab': 'https://www.tribuneindia.com/rss/feed?cat=7', 
+            'haryana': 'https://www.tribuneindia.com/rss/feed?cat=8', 
+            'himachal': 'https://www.tribuneindia.com/rss/feed?cat=9', 
+            'chandigarh': 'https://www.tribuneindia.com/rss/feed?cat=6', # City Focus
+            'j_k': 'https://www.tribuneindia.com/rss/feed?cat=10' # Region Focus
+        }
+    },
+    "telegraphindia": {
+        "bias": "center-left",
+        "feeds": {
+            'top_stories': 'https://www.telegraphindia.com/feed/rss',
+            'india': 'https://www.telegraphindia.com/india/feed/rss',
+            'world': 'https://www.telegraphindia.com/world/feed/rss',
+            'business': 'https://www.telegraphindia.com/business/feed/rss',
+            'sports': 'https://www.telegraphindia.com/sports/feed/rss',
+            'west_bengal': 'https://www.telegraphindia.com/west-bengal/feed/rss', # State Focus
+            'kolkata': 'https://www.telegraphindia.com/west-bengal/calcutta/feed/rss' # City Focus
+        }
+    },
 }
-
